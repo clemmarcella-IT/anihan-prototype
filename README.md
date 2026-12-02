@@ -1,22 +1,59 @@
-# A.N.I.H.A.N. UI prototype
+# A.N.I.H.A.N. — CodeIgniter 4 Web Application
 
-A responsive, front-end-only demo built with HTML, CSS, and vanilla JavaScript.
+**A**gricultural **N**etwork for **I**nnovative **H**arvest **A**llocation & **N**avigation — a mobile-responsive CodeIgniter 4 + MySQL web platform built for **Isulan, Sultan Kudarat** (covering all 17 barangays: Bambad, Bual, D'Lotilla, Dansuli, Impao, Kalawag I, Kalawag II, Kalawag III (Poblacion), Kenram, Kolambog, Kudanding, Lagandang, Laguilayan, Mapantig, New Pangasinan, Sampao, Tayugo).
 
-## Run
+## Key Features Implemented
 
-Open `index.html` in a modern browser. No build step, package install, or backend is required.
+1. **Mobile-Responsive Phone UI/UX**: Slide-out navigation drawer, sticky mobile bottom tab bar (`@media (max-width: 768px)`), card-transformed tables (`mobile-cards-table`), bottom-sheet modals, and 16px touch-friendly form controls.
+2. **Order Quantity Limits**: Configurable minimum (`min_order_qty`) and maximum (`max_order_qty`) order limits per listing, enforced both in the order modal and server-side in `SupplierController::placeOrder()`.
+3. **Supplier Terminology**: Unified across routes (`/supplier/*`), controllers, models, views, and normalized database tables (`supplier_profiles`, `orders.supplier_id`).
+4. **Agri-Worker Farmer Management & Assisted Mode**: Agri-Workers register farmers with low literacy levels (`is_low_tech = 1`, generated Pass Code, LGU Admin approval workflow) and can switch into Assisted Farmer Mode to manage listings/orders on a farmer's behalf.
+5. **Product Listing Selling Periods & Auto-Closure**: Listings define `selling_start_date` and `selling_end_date`. Expired listings (`selling_end_date < CURDATE()`) are automatically closed (`status = 'closed'`) and excluded from active marketplace queries via `ListingModel::closeExpiredListings()` and `php spark listings:close-expired`.
+6. **Barangay-Based Pricing & Automatic Price Calculation**:
+   - **Agricultural Products (`per_kg` / `per_sack`)**: `total = quantity × unit_price`
+   - **Livestock (`per_kg_liveweight`)**: `total = quantity × livestock_weight_kg × unit_price`
+   - **Eggs (`per_egg`)**: `total = quantity × unit_price` (no weight measurement required)
+7. **Preferred Pickup Date & Farmer Accept/Reject**: Suppliers select a `preferred_pickup_date` when placing orders; farmers can accept or reject orders (rejected orders restore available stock).
+8. **Supplier Pickup Only**: Fulfillment is strictly `Supplier Pickup` at the farm gate; delivery options are excluded.
 
-## Demo areas
+## Database Setup (Normalized 3NF MySQL Schema)
 
-- Public landing page with sign-in / registration modal
-- Buyer harvest listings, filters, calendar toggle, save button, and pre-order flow
-- Farmer dashboard with assisted entry and a post-harvest form
-- Municipal admin dashboard with approval queue and CSV / print-to-PDF actions
+- SQL file: `database/anihan_db.sql`
+- Normalized tables (15 total): `provinces`, `municipalities`, `barangays`, `roles`, `users`, `farmer_profiles`, `supplier_profiles`, `worker_profiles`, `product_categories`, `barangay_product_prices`, `product_listings`, `orders`, `order_messages`, `order_ratings`, `lgu_interventions`.
 
-All account actions and sample records are demo interactions; nothing is sent to a server.
+Import the schema and seed data:
 
-## Image credit
+```bash
+mysql -u root < database/anihan_db.sql
+```
 
-Hero photo: “Pana Banaue Rice Terraces (Cropped)” by Ori~, Wikimedia Commons, CC BY-SA 3.0. The photograph is included locally at `assets/banaue-rice-terraces.jpg`.
-Source: https://commons.wikimedia.org/wiki/File:Pana_Banaue_Rice_Terraces_(Cropped).jpg
-License: https://creativecommons.org/licenses/by-sa/3.0/
+Database connection defaults are in `.env` and `app/Config/Database.php` (`anihan_db` on `localhost:3306`, user `root`).
+
+## Running Locally
+
+Using CodeIgniter's built-in server:
+
+```bash
+php spark serve
+```
+
+Or via XAMPP Apache at `http://localhost/anihan-prototype/` (rewrite rules in `.htaccess` and `public/.htaccess`).
+
+To manually close expired product listings from CLI/cron:
+
+```bash
+php spark listings:close-expired
+```
+
+## Demo Accounts
+
+| Role | Email | Password |
+| :--- | :--- | :--- |
+| Farmer | `juan@anihan.ph` | `password123` |
+| Supplier | `maria@anihan.ph` | `password123` |
+| Agri-Worker | `enrique@anihan.ph` | `password123` |
+| LGU Admin | `admin@anihan.ph` | `admin123` |
+
+## Image Credit
+
+Hero photo: “Pana Banaue Rice Terraces (Cropped)” by Ori~, Wikimedia Commons, CC BY-SA 3.0, stored at `public/assets/banaue-rice-terraces.jpg`.

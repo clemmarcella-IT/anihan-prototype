@@ -1,0 +1,15 @@
+Analyzed anihan_db.sql:L400-422
+
+Error: API error (attempt 1): transport error (Unavailable, HTTP 503): No capacity available for model gemini-4-hydrogen-high on the server: UNAVAILABLE (code 503): No capacity available for model gemini-4-hydrogen-high on the server (Error ID: 82441242-507f-4914-bdda-023cc18ac801-542-2010)
+
+Analyzed anihan_db.sql:L390-401
+
+Here are the active accounts and passwords from [anihan_db.sql](file:///c:/xampp/htdocs/anihan-prototype/database/anihan_db.sql#L395-L407) *(all Buyer accounts were renamed to **Supplier**)*:
+
+| Role | Name | Email | Mobile Number | Password |
+| :--- | :--- | :--- | :--- | :--- |
+| **Agri-Worker** | Enrique Dizon | `enrique@anihan.ph` | `0919-332-8819` | `password123` |
+| **Farmer** | Juan Dela Cruz | `juan@anihan.ph` | `0917-889-2101` | `password123` |
+| **Supplier** *(formerly Buyer)* | Maria Reyes | `maria@anihan.ph` | `0922-451-9034` | `password123` |
+
+*(Other active Farmer accounts: `danilo@anihan.ph`, `eduardo@anihan.ph`, `rosa@anihan.ph`, `pedro@anihan.ph`, `lito@anihan.ph`, `bert@anihan.ph` — password `password123`; other active Supplier accounts: `jose@anihan.ph`, `cynthia@anihan.ph` — password `password123`; LGU Admin: `admin@anihan.ph` — password `admin123`.)*
