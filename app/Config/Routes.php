@@ -55,11 +55,15 @@ $routes->group('ag-worker', ['filter' => 'auth:ag_worker'], static function (Rou
     $routes->post('pricing/save', 'AgWorkerController::savePrice');
     $routes->post('pricing/delete/(:num)', 'AgWorkerController::deletePrice/$1');
     $routes->get('orders', 'AgWorkerController::orders');
+    $routes->get('account', 'AgWorkerController::account');
+    $routes->post('account/update', 'AgWorkerController::updateAccount');
 });
 
 // LGU Admin Portal
 $routes->group('admin', ['filter' => 'auth:lgu_admin'], static function (RouteCollection $routes) {
     $routes->get('/', 'AdminController::index');
+    $routes->get('account', 'AdminController::account');
+    $routes->post('account/update', 'AdminController::updateProfile');
     $routes->post('interventions/create', 'AdminController::triggerIntervention');
     $routes->get('accounts', 'AdminController::accounts');
     $routes->post('accounts/status/(:num)', 'AdminController::updateAccountStatus/$1');

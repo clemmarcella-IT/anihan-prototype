@@ -30,8 +30,8 @@ class SupplierController extends BaseController
             'completedCount'  => count($completedOrders),
             'totalSpent'      => $totalSpent,
             'availableCount'  => count($listings),
-            'recommended'     => array_slice($listings, 0, 4),
-            'farmerContacts'  => $userModel->getContactsForSuppliers(4),
+            'recommended'     => $listings,
+            'farmerContacts'  => $userModel->getContactsForSuppliers(20),
         ]);
     }
 
@@ -318,7 +318,18 @@ class SupplierController extends BaseController
         $barangayName = trim((string) $this->request->getPost('barangay_name'));
         $municipalityName = trim((string) $this->request->getPost('municipality_name'));
         $provinceName = trim((string) $this->request->getPost('province_name'));
-        $avatarUrl = trim((string) $this->request->getPost('avatar_url'));
+
+        if ($fullName === '' || $email === '' || $mobile === '' || ! filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            return redirect()->back()->with('error', 'Enter a name, valid email address, and mobile number.');
+        }
+        if (! $userModel->isEmailAvailable($email, (int) $user['id'])) {
+            return redirect()->back()->with('error', 'That email address is already in use.');
+        }
+
+        $photoUpload = $this->storeProfilePhotoUpload();
+        if ($photoUpload['error'] !== null) {
+            return redirect()->back()->with('error', $photoUpload['error']);
+        }
 
         $barangayId = $locationModel->findOrCreateBarangay($barangayName, $municipalityName, $provinceName);
 
@@ -329,8 +340,8 @@ class SupplierController extends BaseController
             'barangay_id'   => $barangayId,
             'purok_street'  => $purok,
         ];
-        if ($avatarUrl !== '') {
-            $userFields['avatar_url'] = $avatarUrl;
+        if ($photoUpload['url'] !== null) {
+            $userFields['avatar_url'] = $photoUpload['url'];
         }
 
         $userModel->updateProfileDetails((int) $user['id'], $userFields, [

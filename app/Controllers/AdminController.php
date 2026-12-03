@@ -10,6 +10,64 @@ use App\Models\UserModel;
 
 class AdminController extends BaseController
 {
+    public function account()
+    {
+        $user = $this->currentUser();
+        $profile = (new UserModel())->getFullUserById((int) $user['id']);
+        if (! $profile || $profile['role_code'] !== 'lgu_admin') {
+            return redirect()->to(site_url('/'))->with('error', 'Your admin account is no longer available.');
+        }
+        $this->setCurrentUser($profile);
+
+        return $this->renderPortal('admin/account', [
+            'pageTitle' => 'Admin Profile — A.N.I.H.A.N.',
+            'activeNav' => 'account',
+            'profile'   => $profile,
+        ]);
+    }
+
+    public function updateProfile()
+    {
+        $user = $this->currentUser();
+        $userModel = new UserModel();
+        $profile = $userModel->getFullUserById((int) $user['id']);
+        if (! $profile || $profile['role_code'] !== 'lgu_admin') {
+            return redirect()->to(site_url('/'))->with('error', 'Your admin account is no longer available.');
+        }
+
+        $fullName = trim((string) $this->request->getPost('full_name'));
+        $email = trim((string) $this->request->getPost('email'));
+        $mobile = trim((string) $this->request->getPost('mobile_number'));
+        $purok = trim((string) $this->request->getPost('purok_street'));
+
+        if ($fullName === '' || $email === '' || $mobile === '' || ! filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            return redirect()->back()->with('error', 'Enter a name, valid email address, and mobile number.');
+        }
+        if (! $userModel->isEmailAvailable($email, (int) $profile['id'])) {
+            return redirect()->back()->with('error', 'That email address is already in use.');
+        }
+
+        $photoUpload = $this->storeProfilePhotoUpload();
+        if ($photoUpload['error'] !== null) {
+            return redirect()->back()->with('error', $photoUpload['error']);
+        }
+
+        $userFields = [
+            'full_name'     => $fullName,
+            'email'         => $email,
+            'mobile_number' => $mobile,
+            'purok_street'  => $purok,
+        ];
+        if ($photoUpload['url'] !== null) {
+            $userFields['avatar_url'] = $photoUpload['url'];
+        }
+
+        $userModel->updateProfileDetails((int) $profile['id'], $userFields);
+        $this->setCurrentUser($userModel->getFullUserById((int) $profile['id']));
+
+        return redirect()->to(site_url('admin/account'))->with('success', 'Admin profile updated.');
+    }
+
     public function index()
     {
         $userModel = new UserModel();

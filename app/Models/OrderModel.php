@@ -30,25 +30,25 @@ class OrderModel extends Model
     {
         $builder = $this->baseOrderQuery()->where('o.supplier_id', $supplierId);
         $this->applyStatusFilter($builder, $statusFilter);
-        return $builder->orderBy('o.created_at', 'DESC')->get()->getResultArray();
+        return $this->hydrateOrderRows($builder->orderBy('o.created_at', 'DESC')->get()->getResultArray());
     }
 
     public function getOrdersForFarmer(int $farmerId, string $statusFilter = 'all'): array
     {
         $builder = $this->baseOrderQuery()->where('pl.farmer_id', $farmerId);
         $this->applyStatusFilter($builder, $statusFilter);
-        return $builder->orderBy('o.created_at', 'DESC')->get()->getResultArray();
+        return $this->hydrateOrderRows($builder->orderBy('o.created_at', 'DESC')->get()->getResultArray());
     }
 
-    public function getOrdersForAgWorker(int $workerId, string $statusFilter = 'all', string $q = ''): array
+    public function getOrdersForBarangay(int $barangayId, string $statusFilter = 'all', string $q = ''): array
     {
         $builder = $this->baseOrderQuery()
-            ->where('f.registered_by_user_id', $workerId)
+            ->where('f.barangay_id', $barangayId)
             ->where('f.is_low_tech', 1);
 
         $this->applyStatusFilter($builder, $statusFilter);
         $this->applySearch($builder, $q);
-        return $builder->orderBy('o.created_at', 'DESC')->get()->getResultArray();
+        return $this->hydrateOrderRows($builder->orderBy('o.created_at', 'DESC')->get()->getResultArray());
     }
 
     public function getAllMunicipalOrders(string $statusFilter = 'all', string $q = ''): array
@@ -56,13 +56,13 @@ class OrderModel extends Model
         $builder = $this->baseOrderQuery();
         $this->applyStatusFilter($builder, $statusFilter);
         $this->applySearch($builder, $q);
-        return $builder->orderBy('o.created_at', 'DESC')->get()->getResultArray();
+        return $this->hydrateOrderRows($builder->orderBy('o.created_at', 'DESC')->get()->getResultArray());
     }
 
     public function getOrderWithDetails(int $orderId): ?array
     {
         $row = $this->baseOrderQuery()->where('o.id', $orderId)->get()->getRowArray();
-        return $row ?: null;
+        return $row ? $this->hydrateOrderRows([$row])[0] : null;
     }
 
     public function getOrderMessages(int $orderId): array
@@ -131,6 +131,16 @@ class OrderModel extends Model
             ->join('barangays b', 'b.id = pl.barangay_id')
             ->join('municipalities m', 'm.id = b.municipality_id')
             ->join('order_ratings rt', 'rt.order_id = o.id', 'left');
+    }
+
+    private function hydrateOrderRows(array $rows): array
+    {
+        foreach ($rows as &$row) {
+            $row['photo_url'] = product_primary_photo($row['photo_url'] ?? null);
+        }
+        unset($row);
+
+        return $rows;
     }
 
     private function applyStatusFilter($builder, string $statusFilter): void

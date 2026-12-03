@@ -11,15 +11,16 @@
     <div class="panel">
       <div class="panel-head"><h2>Supplier Profile Details</h2></div>
       <div class="panel-body">
-        <form method="post" action="<?= site_url('supplier/account/update') ?>">
+        <form method="post" action="<?= site_url('supplier/account/update') ?>" enctype="multipart/form-data">
           <?= csrf_field() ?>
           <div class="avatar-section">
             <div class="avatar-current-wrap">
               <img id="avatarPreview" src="<?= esc($profile['avatar_url'] ?: 'https://images.unsplash.com/photo-1542838132-92c53300491e?w=200&q=80') ?>" alt="Avatar">
             </div>
             <div style="flex:1;min-width:190px">
-              <label style="font-size:12px;font-weight:700;display:block;margin-bottom:6px">Profile Photo URL</label>
-              <input type="url" name="avatar_url" id="avatarUrlInput" value="<?= esc($profile['avatar_url'] ?? '') ?>" oninput="document.getElementById('avatarPreview').src=this.value" style="width:100%;padding:8px 10px;border:1.5px solid var(--border);border-radius:8px;font-size:13px">
+              <label for="supplierProfilePhoto" style="font-size:12px;font-weight:700;display:block;margin-bottom:6px">Upload Profile Photo</label>
+              <input type="file" name="profile_photo" id="supplierProfilePhoto" accept="image/jpeg,image/png,image/webp" data-avatar-preview="avatarPreview">
+              <small style="display:block;color:var(--muted);margin-top:5px">JPG, PNG, or WebP; maximum 2 MB.</small>
             </div>
           </div>
 

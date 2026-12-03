@@ -2,7 +2,7 @@
   <div class="portal-hero hero-agworker">
     <div class="hero-badge">Barangay Agri-Worker Portal &bull; <?= esc($user['barangay_name']) ?></div>
     <h1>Mabuhay, <?= esc(explode(' ', $user['full_name'])[0]) ?>!</h1>
-    <p>Create accounts for farmers with low literacy levels, set product prices per barangay, and assist farmers with listings &amp; pickup orders.</p>
+    <p>Register and assist low-literacy farmers in your assigned barangay, set its product prices, and monitor pickup orders.</p>
     <div class="quick-actions">
       <button type="button" class="btn" style="background:#f0c060;color:#222;font-weight:800" onclick="openModal('assistedModal')">+ Register Low-Tech Farmer</button>
       <a href="<?= site_url('ag-worker/pricing') ?>" class="btn">Manage Barangay Pricing</a>
@@ -12,7 +12,7 @@
 
   <div class="stat-grid">
     <div class="stat-card">
-      <div class="stat-label">My Registered Farmers</div>
+      <div class="stat-label">Farmers in My Barangay</div>
       <div class="stat-value"><?= count($allMyFarmers) ?></div>
       <div class="stat-sub">low-literacy assisted growers</div>
     </div>
@@ -51,8 +51,8 @@
   <div class="panel">
     <div class="panel-head">
       <div>
-        <h2>My Low-Literacy Farmers Registry (<?= count($farmers) ?>)</h2>
-        <small style="color:var(--muted)">Restricted strictly to low-literacy farmer accounts created by you (non-tech assisted access only)</small>
+        <h2>Low-Literacy Farmers in <?= esc($user['barangay_name']) ?> (<?= count($farmers) ?>)</h2>
+        <small style="color:var(--muted)">Only low-literacy farmer accounts assigned to your barangay are shown.</small>
       </div>
       <button type="button" class="btn-pdf" onclick="exportFarmersPDF()">&#128196; Export PDF</button>
     </div>
@@ -72,7 +72,7 @@
           </thead>
           <tbody>
             <?php if (empty($farmers)): ?>
-              <tr><td colspan="7" style="text-align:center;padding:32px;color:var(--muted)">No registered farmers found.</td></tr>
+              <tr><td colspan="7" style="text-align:center;padding:32px;color:var(--muted)">No low-literacy farmers found in your assigned barangay.</td></tr>
             <?php else: ?>
               <?php foreach ($farmers as $f): ?>
                 <tr>
@@ -122,7 +122,7 @@
       <?= csrf_field() ?>
       <div class="modal-body">
         <p style="font-size:12px;color:var(--muted);margin-bottom:14px">
-          Create an assisted account with a secure Pass Code. Submitted to LGU Admin for verification.
+          Create an assisted account with a secure Pass Code in <?= esc($user['barangay_name']) ?>. Submitted to LGU Admin for verification.
         </p>
         <div class="form-row">
           <div class="form-group">
@@ -135,12 +135,8 @@
           </div>
         </div>
         <div class="form-group">
-          <label for="afBrgySelect">Assigned Isulan Barangay *</label>
-          <select name="barangay_id" id="afBrgySelect">
-            <?php foreach ($barangays as $b): ?>
-              <option value="<?= (int) $b['id'] ?>"><?= esc($b['barangay_name']) ?> — Isulan, Sultan Kudarat</option>
-            <?php endforeach; ?>
-          </select>
+          <label for="afBarangay">Assigned Barangay</label>
+          <input type="text" id="afBarangay" value="<?= esc($user['barangay_name']) ?>" readonly style="background:var(--cream)">
         </div>
         <div class="form-row">
           <div class="form-group">
@@ -195,7 +191,7 @@
     doc.rect(0, 0, 297, 20, 'F');
     doc.setTextColor(255, 255, 255);
     doc.setFontSize(13);
-    doc.text('A.N.I.H.A.N. — Assisted Farmers Registry', 14, 13);
+    doc.text(<?= json_encode('A.N.I.H.A.N. — Farmers in ' . ($user['barangay_name'] ?? 'Assigned Barangay')) ?>, 14, 13);
     doc.autoTable({ startY: 25, head: [['Farmer', 'Code', 'Pass Code', 'Location', 'Phone', 'Status']], body: rows, headStyles: { fillColor: [61, 36, 2] } });
     doc.save('ANIHAN_Assisted_Farmers.pdf');
   }

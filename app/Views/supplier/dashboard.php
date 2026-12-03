@@ -50,29 +50,35 @@
             </div>
           <?php else: ?>
             <?php $labels = order_step_labels(); ?>
-            <?php foreach ($activeOrders as $o): ?>
-              <div style="padding:14px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:14px;flex-wrap:wrap">
-                <img src="<?= esc($o['photo_url']) ?>" alt="<?= esc($o['product_name']) ?>" class="order-thumb">
-                <div style="flex:1;min-width:170px">
-                  <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-                    <strong style="font-size:14px"><?= esc($o['product_name']) ?></strong>
-                    <span class="badge badge-pickup">Supplier Pickup</span>
-                  </div>
-                  <div style="font-size:12px;color:var(--muted);margin-top:2px">
-                    Farmer: <?= esc($o['farmer_name']) ?> &bull; <?= (int) $o['quantity_ordered'] ?> <?= esc($o['unit_label']) ?> &bull; Pickup: <strong><?= esc($o['preferred_pickup_date']) ?></strong>
-                  </div>
-                  <div style="margin-top:6px">
-                    <span class="status-pill <?= $o['order_status'] === 'pending' ? 'status-pending' : 'status-active' ?>">
-                      <?= $o['order_status'] === 'pending' ? 'Awaiting Farmer Decision' : esc($labels[(int) $o['current_step'] - 1] ?? 'Accepted') ?>
-                    </span>
-                  </div>
-                </div>
-                <div style="text-align:right">
-                  <strong style="font-size:16px;color:var(--green);display:block"><?= format_php((float) $o['total_amount']) ?></strong>
-                  <a href="<?= site_url('supplier/chat?order_id=' . $o['id']) ?>" class="btn btn-sm btn-secondary" style="margin-top:6px">Chat Farmer</a>
-                </div>
-              </div>
-            <?php endforeach; ?>
+            <div class="table-wrap">
+              <table class="data-table mobile-cards-table">
+                <thead>
+                  <tr><th>Product</th><th>Farmer</th><th>Quantity</th><th>Pickup Date</th><th>Status</th><th>Total</th><th>Action</th></tr>
+                </thead>
+                <tbody>
+                  <?php foreach ($activeOrders as $o): ?>
+                    <tr>
+                      <td data-label="Product">
+                        <div style="display:flex;align-items:center;gap:10px">
+                          <img src="<?= esc($o['photo_url']) ?>" alt="<?= esc($o['product_name']) ?>" class="order-thumb">
+                          <div><strong><?= esc($o['product_name']) ?></strong><small style="display:block;color:var(--muted)">#<?= esc($o['order_code']) ?></small></div>
+                        </div>
+                      </td>
+                      <td data-label="Farmer"><?= esc($o['farmer_name']) ?></td>
+                      <td data-label="Quantity"><?= (int) $o['quantity_ordered'] ?> <?= esc($o['unit_label']) ?></td>
+                      <td data-label="Pickup Date"><?= esc($o['preferred_pickup_date']) ?></td>
+                      <td data-label="Status">
+                        <span class="status-pill <?= $o['order_status'] === 'pending' ? 'status-pending' : 'status-active' ?>">
+                          <?= $o['order_status'] === 'pending' ? 'Awaiting Farmer Decision' : esc($labels[(int) $o['current_step'] - 1] ?? 'Accepted') ?>
+                        </span>
+                      </td>
+                      <td data-label="Total"><strong style="color:var(--green)"><?= format_php((float) $o['total_amount']) ?></strong></td>
+                      <td data-label="Action"><a href="<?= site_url('supplier/chat?order_id=' . $o['id']) ?>" class="btn btn-sm btn-secondary">Chat Farmer</a></td>
+                    </tr>
+                  <?php endforeach; ?>
+                </tbody>
+              </table>
+            </div>
           <?php endif; ?>
         </div>
       </div>
@@ -82,32 +88,38 @@
           <h2>Active Harvests Ready for Pickup</h2>
           <a href="<?= site_url('supplier/shop') ?>" class="btn btn-sm btn-primary">Browse All</a>
         </div>
-        <div class="panel-body">
-          <div class="product-grid">
-            <?php foreach ($recommended as $item): ?>
-              <div class="product-card">
-                <img class="card-img" src="<?= esc($item['photo_url']) ?>" alt="<?= esc($item['product_name']) ?>" loading="lazy">
-                <div class="card-body">
-                  <div class="card-top">
-                    <div class="item-name"><?= esc($item['product_name']) ?></div>
-                    <span class="cat-tag cat-<?= esc($item['product_type']) ?>"><?= esc(ucfirst($item['product_type'])) ?></span>
-                  </div>
-                  <div class="item-english"><?= esc($item['barangay_name']) ?>, <?= esc($item['municipality_name']) ?></div>
-                  <div class="card-price">
-                    <?= format_php((float) $item['display_unit_price']) ?>
-                    <span>/ <?= esc($item['unit_label']) ?></span>
-                  </div>
-                  <div class="card-meta" style="margin-top:8px">
-                    <span class="badge badge-pickup">Supplier Pickup</span>
-                    <span class="badge badge-limit">Min <?= (int) $item['min_order_qty'] ?> &ndash; Max <?= (int) $item['max_order_qty'] ?></span>
-                  </div>
-                </div>
-                <div class="card-footer">
-                  <a href="<?= site_url('supplier/shop') ?>" class="btn btn-primary btn-sm btn-full">Schedule Pickup</a>
-                </div>
-              </div>
-            <?php endforeach; ?>
-          </div>
+        <div class="panel-body" style="padding:0">
+          <?php if (empty($recommended)): ?>
+            <div style="padding:28px;text-align:center;color:var(--muted)">No active harvests are available right now.</div>
+          <?php else: ?>
+            <div class="table-wrap">
+              <table class="data-table mobile-cards-table">
+                <thead>
+                  <tr><th>Product</th><th>Category</th><th>Barangay</th><th>Price</th><th>Order Limits</th><th>Action</th></tr>
+                </thead>
+                <tbody>
+                  <?php foreach ($recommended as $item): ?>
+                    <tr>
+                      <td data-label="Product">
+                        <div style="display:flex;align-items:center;gap:10px">
+                          <img src="<?= esc($item['photo_url']) ?>" alt="<?= esc($item['product_name']) ?>" class="order-thumb">
+                          <strong><?= esc($item['product_name']) ?></strong>
+                        </div>
+                      </td>
+                      <td data-label="Category"><span class="cat-tag cat-<?= esc($item['product_type']) ?>"><?= esc(ucfirst($item['product_type'])) ?></span></td>
+                      <td data-label="Barangay"><?= esc($item['barangay_name']) ?>, <?= esc($item['municipality_name']) ?></td>
+                      <td data-label="Price"><strong style="color:var(--green)"><?= format_php((float) $item['display_unit_price']) ?> / <?= esc($item['unit_label']) ?></strong></td>
+                      <td data-label="Order Limits">
+                        <span class="badge badge-pickup">Supplier Pickup</span>
+                        <small style="display:block;margin-top:5px">Min <?= (int) $item['min_order_qty'] ?> &ndash; Max <?= (int) $item['max_order_qty'] ?></small>
+                      </td>
+                      <td data-label="Action"><a href="<?= site_url('supplier/shop') ?>" class="btn btn-primary btn-sm">Schedule Pickup</a></td>
+                    </tr>
+                  <?php endforeach; ?>
+                </tbody>
+              </table>
+            </div>
+          <?php endif; ?>
         </div>
       </div>
     </div>
@@ -115,21 +127,29 @@
     <div>
       <div class="panel">
         <div class="panel-head"><h2>Direct Farmer Contacts</h2></div>
-        <div class="panel-body" style="padding:16px">
-          <p style="font-size:12px;color:var(--muted);margin-bottom:12px">Coordinate pickup directly at the farmer's barangay gate with zero middleman markups.</p>
-          <div style="display:flex;flex-direction:column;gap:10px">
-            <?php foreach ($farmerContacts as $f): ?>
-              <div style="display:flex;align-items:center;gap:10px;padding:10px;background:var(--cream);border-radius:8px">
-                <div class="chip-av"><?= esc(user_initials($f['full_name'])) ?></div>
-                <div style="flex:1;min-width:0">
-                  <strong style="font-size:13px;display:block"><?= esc($f['full_name']) ?></strong>
-                  <small style="color:var(--muted);font-size:11px;display:block"><?= esc($f['farm_name'] ?? 'Farmstead') ?> &bull; <?= esc($f['barangay_name']) ?></small>
-                  <a href="tel:<?= esc($f['mobile_number']) ?>" style="font-size:11px;color:var(--green);font-weight:700"><?= esc($f['mobile_number']) ?></a>
-                </div>
-                <a href="<?= site_url('supplier/shop') ?>" class="btn btn-sm btn-secondary">Browse</a>
-              </div>
-            <?php endforeach; ?>
-          </div>
+        <div class="panel-body" style="padding:0">
+          <p style="font-size:12px;color:var(--muted);margin:14px 16px 12px">Coordinate pickup directly at the farmer's barangay gate with zero middleman markups.</p>
+          <?php if (empty($farmerContacts)): ?>
+            <p style="padding:0 18px 16px;color:var(--muted);font-size:13px">No farmer contacts found.</p>
+          <?php else: ?>
+            <div class="table-wrap">
+              <table class="data-table mobile-cards-table">
+                <thead>
+                  <tr><th>Farmer</th><th>Farm &amp; Barangay</th><th>Phone</th><th>Action</th></tr>
+                </thead>
+                <tbody>
+                  <?php foreach ($farmerContacts as $f): ?>
+                    <tr>
+                      <td data-label="Farmer"><strong><?= esc($f['full_name']) ?></strong></td>
+                      <td data-label="Farm & Barangay"><?= esc($f['farm_name'] ?? 'Farmstead') ?> &bull; <?= esc($f['barangay_name']) ?></td>
+                      <td data-label="Phone"><a href="tel:<?= esc($f['mobile_number']) ?>" style="font-size:12px;color:var(--green);font-weight:700"><?= esc($f['mobile_number']) ?></a></td>
+                      <td data-label="Action"><a href="<?= site_url('supplier/shop') ?>" class="btn btn-sm btn-secondary">Browse</a></td>
+                    </tr>
+                  <?php endforeach; ?>
+                </tbody>
+              </table>
+            </div>
+          <?php endif; ?>
         </div>
       </div>
 

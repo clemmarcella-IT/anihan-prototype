@@ -20,30 +20,48 @@
     </div>
   </form>
 
-  <div class="product-grid">
-    <?php foreach ($listings as $item): ?>
-      <div class="product-card">
-        <img class="card-img" src="<?= esc($item['photo_url']) ?>" alt="<?= esc($item['product_name']) ?>" loading="lazy">
-        <div class="card-body">
-          <div class="card-top">
-            <div class="item-name"><?= esc($item['product_name']) ?></div>
-            <span class="cat-tag cat-<?= esc($item['product_type']) ?>"><?= esc(ucfirst($item['product_type'])) ?></span>
-          </div>
-          <div class="item-english"><?= esc($item['barangay_name']) ?>, <?= esc($item['municipality_name']) ?></div>
-          <div class="card-price"><?= format_php((float) $item['display_unit_price']) ?> <span>/ <?= esc($item['unit_label']) ?></span></div>
-          <div class="card-meta" style="margin-top:6px">
-            <span class="badge badge-pickup">Supplier Pickup</span>
-            <span class="badge badge-period"><?= esc($item['selling_start_date']) ?> &ndash; <?= esc($item['selling_end_date']) ?></span>
-          </div>
-          <div class="card-farmer">
-            <div class="farmer-av"><?= esc($item['farmer_initials']) ?></div>
-            <div>
-              <div class="farmer-name"><?= esc($item['farmer_name']) ?><?= (int) $item['farmer_id'] === (int) $user['id'] ? ' (You)' : '' ?></div>
-              <div class="farmer-loc"><?= (int) $item['available_qty'] ?> <?= esc($item['unit_label']) ?> available</div>
-            </div>
-          </div>
-        </div>
+  <div class="panel">
+    <div class="panel-body" style="padding:0">
+      <div class="table-wrap">
+        <table class="data-table mobile-cards-table">
+          <thead>
+            <tr>
+              <th>Product</th>
+              <th>Type</th>
+              <th>Barangay</th>
+              <th>Price</th>
+              <th>Availability</th>
+              <th>Selling Period</th>
+              <th>Farmer</th>
+            </tr>
+          </thead>
+          <tbody>
+            <?php if (empty($listings)): ?>
+              <tr><td colspan="7" style="text-align:center;padding:32px;color:var(--muted)">No active listings match your filters.</td></tr>
+            <?php else: ?>
+              <?php foreach ($listings as $item): ?>
+                <tr>
+                  <td data-label="Product">
+                    <div style="display:flex;align-items:center;gap:10px">
+                      <img src="<?= esc($item['photo_url']) ?>" alt="<?= esc($item['product_name']) ?>" class="order-thumb">
+                      <strong><?= esc($item['product_name']) ?></strong>
+                    </div>
+                  </td>
+                  <td data-label="Type"><span class="cat-tag cat-<?= esc($item['product_type']) ?>"><?= esc(ucfirst($item['product_type'])) ?></span></td>
+                  <td data-label="Barangay"><?= esc($item['barangay_name']) ?>, <?= esc($item['municipality_name']) ?></td>
+                  <td data-label="Price"><strong style="color:var(--green)"><?= format_php((float) $item['display_unit_price']) ?> / <?= esc($item['unit_label']) ?></strong></td>
+                  <td data-label="Availability"><?= (int) $item['available_qty'] ?> <?= esc($item['unit_label']) ?></td>
+                  <td data-label="Selling Period">
+                    <span class="badge badge-pickup">Supplier Pickup</span>
+                    <small style="display:block;margin-top:5px"><?= esc($item['selling_start_date']) ?> &ndash; <?= esc($item['selling_end_date']) ?></small>
+                  </td>
+                  <td data-label="Farmer"><?= esc($item['farmer_name']) ?><?= (int) $item['farmer_id'] === (int) $user['id'] ? ' (You)' : '' ?></td>
+                </tr>
+              <?php endforeach; ?>
+            <?php endif; ?>
+          </tbody>
+        </table>
       </div>
-    <?php endforeach; ?>
+    </div>
   </div>
 </div>

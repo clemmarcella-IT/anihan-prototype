@@ -13,12 +13,54 @@ if (! function_exists('role_home_path')) {
     }
 }
 
+if (! function_exists('eggs_per_tray')) {
+    function eggs_per_tray(): int
+    {
+        return 30;
+    }
+}
+
+if (! function_exists('product_photo_urls')) {
+    function product_photo_urls(?string $photoValue): array
+    {
+        if ($photoValue === null || trim($photoValue) === '') {
+            return [];
+        }
+
+        $decoded = json_decode($photoValue, true);
+        $photos = json_last_error() === JSON_ERROR_NONE && is_array($decoded)
+            ? $decoded
+            : [$photoValue];
+        $urls = [];
+
+        foreach ($photos as $photo) {
+            if (! is_string($photo) || trim($photo) === '') {
+                continue;
+            }
+            $photo = trim($photo);
+            $urls[] = preg_match('#^https?://#i', $photo)
+                ? $photo
+                : base_url(ltrim($photo, '/'));
+        }
+
+        return array_values($urls);
+    }
+}
+
+if (! function_exists('product_primary_photo')) {
+    function product_primary_photo(?string $photoValue): string
+    {
+        return product_photo_urls($photoValue)[0]
+            ?? 'https://images.unsplash.com/photo-1546094096-0df4bcaaa337?w=600&q=80';
+    }
+}
+
 if (! function_exists('calculate_order_total')) {
     /**
      * Automatically calculates total order price based on product pricing method:
      * - per_kg / per_sack (Agricultural Products): qty * unit_price
      * - per_kg_liveweight (Livestock): qty * livestock_weight_kg * unit_price
-     * - per_egg (Eggs): qty * unit_price (weight not required)
+     * - per_egg (Eggs): tray quantity * tray unit_price (weight not required)
      */
     function calculate_order_total(string $pricingMethod, float $unitPrice, ?float $weightKg, int $quantity): float
     {
@@ -48,7 +90,7 @@ if (! function_exists('pricing_method_label')) {
             'per_kg'            => 'Agricultural Product (Per Kilogram)',
             'per_sack'          => 'Agricultural Product (Per Sack)',
             'per_kg_liveweight' => 'Livestock (Weight kg × Price/kg)',
-            'per_egg'           => 'Eggs (Per Egg — No Weight Required)',
+            'per_egg'           => 'Eggs (Sold by 30-egg tray)',
             default             => ucfirst(str_replace('_', ' ', $pricingMethod)),
         };
     }

@@ -2,7 +2,7 @@
   <div class="portal-hero hero-agworker">
     <div class="hero-badge">Agri-Worker Pricing Authority</div>
     <h1>Barangay-Based Product Pricing</h1>
-    <p>Set regulated product prices per barangay. Agricultural products use price per kg or sack; for livestock, set the per-kilo price (farmers enter the livestock weight in kg); eggs use price per egg without weight measurement.</p>
+    <p>Set regulated product prices for <?= esc($user['barangay_name']) ?>. Agricultural products use price per kg or sack; for livestock, set the per-kilo price (farmers enter the livestock weight in kg); eggs use price per egg without weight measurement.</p>
     <div class="quick-actions">
       <button type="button" class="btn" style="background:#f0c060;color:#222;font-weight:800" onclick="openNewPriceModal()">+ Set Barangay Product Price</button>
       <a href="<?= site_url('ag-worker') ?>" class="btn">&larr; My Farmers</a>
@@ -12,20 +12,18 @@
   <!-- FILTERS -->
   <form method="get" action="<?= site_url('ag-worker/pricing') ?>" class="filter-bar">
     <div class="filter-tabs">
-      <a href="<?= site_url('ag-worker/pricing?barangay_id=' . $barangayId . '&type=all') ?>" class="filter-tab <?= $productType === 'all' ? 'active' : '' ?>">All Types</a>
-      <a href="<?= site_url('ag-worker/pricing?barangay_id=' . $barangayId . '&type=crop') ?>" class="filter-tab <?= $productType === 'crop' ? 'active' : '' ?>">Agricultural Products</a>
-      <a href="<?= site_url('ag-worker/pricing?barangay_id=' . $barangayId . '&type=livestock') ?>" class="filter-tab <?= $productType === 'livestock' ? 'active' : '' ?>">Livestock</a>
-      <a href="<?= site_url('ag-worker/pricing?barangay_id=' . $barangayId . '&type=eggs') ?>" class="filter-tab <?= $productType === 'eggs' ? 'active' : '' ?>">Eggs</a>
+      <a href="<?= site_url('ag-worker/pricing?type=all&q=' . urlencode($q)) ?>" class="filter-tab <?= $productType === 'all' ? 'active' : '' ?>">All Types</a>
+      <a href="<?= site_url('ag-worker/pricing?type=crop&q=' . urlencode($q)) ?>" class="filter-tab <?= $productType === 'crop' ? 'active' : '' ?>">Agricultural Products</a>
+      <a href="<?= site_url('ag-worker/pricing?type=livestock&q=' . urlencode($q)) ?>" class="filter-tab <?= $productType === 'livestock' ? 'active' : '' ?>">Livestock</a>
+      <a href="<?= site_url('ag-worker/pricing?type=eggs&q=' . urlencode($q)) ?>" class="filter-tab <?= $productType === 'eggs' ? 'active' : '' ?>">Eggs</a>
     </div>
     <input type="hidden" name="type" value="<?= esc($productType) ?>">
-    <select name="barangay_id" onchange="this.form.submit()" style="padding:8px 12px;border:1.5px solid var(--border);border-radius:8px;font-size:13px;background:#fff;margin-left:auto">
-      <option value="0">All Barangays</option>
-      <?php foreach ($barangays as $b): ?>
-        <option value="<?= (int) $b['id'] ?>" <?= (int) $barangayId === (int) $b['id'] ? 'selected' : '' ?>>
-          <?= esc($b['barangay_name']) ?> (<?= esc($b['municipality_name']) ?>)
-        </option>
-      <?php endforeach; ?>
-    </select>
+    <div class="search-box">
+      <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+      <input type="text" name="q" value="<?= esc($q) ?>" placeholder="Search product, category, method, date...">
+      <button type="submit" class="btn btn-sm btn-primary">Search</button>
+    </div>
+    <span class="badge badge-pickup" style="margin-left:auto">Assigned Barangay: <?= esc($user['barangay_name']) ?></span>
   </form>
 
   <div class="panel">
@@ -48,7 +46,7 @@
           </thead>
           <tbody>
             <?php if (empty($prices)): ?>
-              <tr><td colspan="6" style="text-align:center;padding:32px;color:var(--muted)">No barangay prices configured for this filter.</td></tr>
+              <tr><td colspan="6" style="text-align:center;padding:32px;color:var(--muted)">No barangay prices found. Try adjusting your search or product type filter.</td></tr>
             <?php else: ?>
               <?php foreach ($prices as $p): ?>
                 <tr>
@@ -108,12 +106,8 @@
       <input type="hidden" name="price_id" id="pmId" value="0">
       <div class="modal-body">
         <div class="form-group">
-          <label for="pmBarangay">Barangay *</label>
-          <select name="barangay_id" id="pmBarangay" required>
-            <?php foreach ($barangays as $b): ?>
-              <option value="<?= (int) $b['id'] ?>"><?= esc($b['barangay_name']) ?> (<?= esc($b['municipality_name']) ?>)</option>
-            <?php endforeach; ?>
-          </select>
+          <label for="pmBarangay">Assigned Barangay</label>
+          <input type="text" id="pmBarangay" value="<?= esc($user['barangay_name']) ?>" readonly style="background:var(--cream)">
         </div>
 
         <div class="form-row">
@@ -220,7 +214,6 @@
   function openEditPriceModal(p) {
     document.getElementById('pmTitle').textContent = 'Edit Barangay Price — ' + p.product_name;
     document.getElementById('pmId').value = p.id;
-    document.getElementById('pmBarangay').value = p.barangay_id;
     document.getElementById('pmCategory').value = p.category_id;
     document.getElementById('pmMethod').value = p.pricing_method;
     document.getElementById('pmName').value = p.product_name;

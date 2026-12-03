@@ -50,66 +50,68 @@
       <a href="<?= site_url('supplier/shop') ?>" class="btn btn-primary" style="margin-top:14px">Reset Filters</a>
     </div>
   <?php else: ?>
-    <div class="product-grid">
-      <?php foreach ($listings as $item):
-        $maxCap = min((int) $item['max_order_qty'], (int) $item['available_qty']);
-        $canOrder = (int) $item['available_qty'] >= (int) $item['min_order_qty'];
-      ?>
-        <div class="product-card">
-          <img class="card-img" src="<?= esc($item['photo_url']) ?>" alt="<?= esc($item['product_name']) ?>" loading="lazy">
-          <div class="card-body">
-            <div class="card-top">
-              <div class="item-name"><?= esc($item['product_name']) ?></div>
-              <span class="cat-tag cat-<?= esc($item['product_type']) ?>"><?= esc(ucfirst($item['product_type'])) ?></span>
-            </div>
-            <div class="item-english"><?= esc($item['english_name'] ?? $item['category_name']) ?></div>
-
-            <?php if ($item['pricing_method'] === 'per_kg_liveweight'): ?>
-              <div class="card-price">
-                <?= format_php((float) $item['display_unit_price']) ?> <span>/ head</span>
-              </div>
-              <div style="font-size:11px;color:var(--ink2);font-weight:600;margin-bottom:6px">
-                <?= number_format((float) $item['livestock_weight_kg'], 1) ?> kg &times; <?= format_php((float) $item['unit_price']) ?>/kg liveweight
-              </div>
-            <?php else: ?>
-              <div class="card-price">
-                <?= format_php((float) $item['unit_price']) ?> <span>/ <?= esc($item['unit_label']) ?></span>
-              </div>
-            <?php endif; ?>
-
-            <div class="card-meta">
-              <span class="badge badge-pickup">Supplier Pickup Only</span>
-              <span class="badge badge-period"><?= esc($item['selling_start_date']) ?> &ndash; <?= esc($item['selling_end_date']) ?></span>
-              <span class="badge badge-limit">Min <?= (int) $item['min_order_qty'] ?> &bull; Max <?= (int) $item['max_order_qty'] ?> <?= esc($item['unit_label']) ?></span>
-            </div>
-
-            <div style="font-size:11px;margin-bottom:8px">
-              <?= render_stars_html((float) $item['rating_avg']) ?> <span style="color:var(--muted)">(<?= (int) $item['rating_count'] ?>)</span>
-            </div>
-
-            <div style="margin-bottom:10px">
-              <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:3px">
-                <span>Available Stock</span>
-                <strong><?= (int) $item['available_qty'] ?> / <?= (int) $item['total_qty'] ?> <?= esc($item['unit_label']) ?></strong>
-              </div>
-              <div style="height:5px;background:var(--border);border-radius:3px;overflow:hidden">
-                <div style="width:<?= (int) $item['stock_pct'] ?>%;height:100%;background:var(--green)"></div>
-              </div>
-            </div>
-
-            <div class="card-farmer">
-              <div class="farmer-av"><?= esc($item['farmer_initials']) ?></div>
-              <div style="flex:1;min-width:0">
-                <div class="farmer-name"><?= esc($item['farmer_name']) ?></div>
-                <div class="farmer-loc"><?= esc($item['barangay_name']) ?>, <?= esc($item['municipality_name']) ?></div>
-                <a href="tel:<?= esc($item['farmer_phone']) ?>" style="font-size:11px;color:var(--green);font-weight:700"><?= esc($item['farmer_phone']) ?></a>
-              </div>
-            </div>
-          </div>
-          <div class="card-footer">
-            <?php if ($canOrder): ?>
-              <button type="button" class="btn btn-primary btn-sm btn-full"
-                onclick='openPickupOrderModal(<?= json_encode([
+    <div class="panel">
+      <div class="panel-body" style="padding:0">
+        <div class="table-wrap">
+          <table class="data-table mobile-cards-table">
+            <thead>
+              <tr>
+                <th>Product</th>
+                <th>Price</th>
+                <th>Stock &amp; Limits</th>
+                <th>Selling Period</th>
+                <th>Farmer &amp; Location</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              <?php foreach ($listings as $item):
+                $maxCap = min((int) $item['max_order_qty'], (int) $item['available_qty']);
+                $canOrder = (int) $item['available_qty'] >= (int) $item['min_order_qty'];
+              ?>
+                <tr>
+                  <td data-label="Product">
+                    <div style="display:flex;align-items:center;gap:10px">
+                      <img src="<?= esc($item['photo_url']) ?>" alt="<?= esc($item['product_name']) ?>" class="order-thumb">
+                      <div>
+                        <strong><?= esc($item['product_name']) ?></strong>
+                        <small style="display:block;color:var(--muted);font-size:11px"><?= esc($item['english_name'] ?? $item['category_name']) ?> &bull; <?= esc(ucfirst($item['product_type'])) ?></small>
+                        <span style="font-size:11px"><?= render_stars_html((float) $item['rating_avg']) ?> <span style="color:var(--muted)">(<?= (int) $item['rating_count'] ?>)</span></span>
+                      </div>
+                    </div>
+                  </td>
+                  <td data-label="Price">
+                    <?php if ($item['pricing_method'] === 'per_kg_liveweight'): ?>
+                      <strong style="color:var(--green)"><?= format_php((float) $item['display_unit_price']) ?> / head</strong>
+                      <small style="display:block;color:var(--muted);font-size:11px"><?= number_format((float) $item['livestock_weight_kg'], 1) ?> kg &times; <?= format_php((float) $item['unit_price']) ?>/kg</small>
+                    <?php else: ?>
+                      <strong style="color:var(--green)"><?= format_php((float) $item['unit_price']) ?> / <?= esc($item['unit_label']) ?></strong>
+                    <?php endif; ?>
+                  </td>
+                  <td data-label="Stock & Limits">
+                    <strong><?= (int) $item['available_qty'] ?> / <?= (int) $item['total_qty'] ?> <?= esc($item['unit_label']) ?></strong>
+                    <?php if ($item['pricing_method'] !== 'per_kg_liveweight'): ?>
+                      <small style="display:block;color:var(--muted);font-size:11px">Min <?= (int) $item['min_order_qty'] ?> &bull; Max <?= (int) $item['max_order_qty'] ?> <?= esc($item['unit_label']) ?></small>
+                    <?php else: ?>
+                      <small style="display:block;color:var(--muted);font-size:11px">Order by head; up to available stock</small>
+                    <?php endif; ?>
+                    <div style="height:5px;background:var(--border);border-radius:3px;overflow:hidden;margin-top:5px">
+                      <div style="width:<?= (int) $item['stock_pct'] ?>%;height:100%;background:var(--green)"></div>
+                    </div>
+                  </td>
+                  <td data-label="Selling Period">
+                    <span class="badge badge-pickup">Supplier Pickup</span>
+                    <small style="display:block;margin-top:5px"><?= esc($item['selling_start_date']) ?> &ndash; <?= esc($item['selling_end_date']) ?></small>
+                  </td>
+                  <td data-label="Farmer & Location">
+                    <strong><?= esc($item['farmer_name']) ?></strong>
+                    <small style="display:block;color:var(--muted);font-size:11px"><?= esc($item['barangay_name']) ?>, <?= esc($item['municipality_name']) ?></small>
+                    <a href="tel:<?= esc($item['farmer_phone']) ?>" style="font-size:11px;color:var(--green);font-weight:700"><?= esc($item['farmer_phone']) ?></a>
+                  </td>
+                  <td data-label="Action">
+                    <?php if ($canOrder): ?>
+                      <button type="button" class="btn btn-primary btn-sm"
+                        onclick='openPickupOrderModal(<?= json_encode([
                     "id"                  => (int) $item["id"],
                     "product_name"        => $item["product_name"],
                     "english_name"        => $item["english_name"] ?? "",
@@ -130,16 +132,21 @@
                     "farmer_phone"        => $item["farmer_phone"],
                     "barangay_name"       => $item["barangay_name"],
                     "photo_url"           => $item["photo_url"],
+                    "photo_urls"          => $item["photo_urls"],
                     "details"             => $item["details"] ?? "",
                 ], JSON_HEX_APOS | JSON_HEX_QUOT) ?>)'>
-                Order for Supplier Pickup
-              </button>
-            <?php else: ?>
-              <button type="button" class="btn btn-secondary btn-sm btn-full" disabled>Stock Below Min Order</button>
-            <?php endif; ?>
-          </div>
+                        Order
+                      </button>
+                    <?php else: ?>
+                      <button type="button" class="btn btn-secondary btn-sm" disabled>Below Min</button>
+                    <?php endif; ?>
+                  </td>
+                </tr>
+              <?php endforeach; ?>
+            </tbody>
+          </table>
         </div>
-      <?php endforeach; ?>
+      </div>
     </div>
   <?php endif; ?>
 </div>
@@ -156,7 +163,8 @@
       <input type="hidden" name="listing_id" id="omListingId">
 
       <div class="modal-body">
-        <img id="omPhoto" src="" alt="Product" style="width:100%;height:190px;object-fit:cover;border-radius:10px;margin-bottom:14px">
+        <img id="omPhoto" src="" alt="Product" style="width:100%;height:190px;object-fit:cover;border-radius:10px;margin-bottom:8px">
+        <div id="omPhotoGallery" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"></div>
         <h3 id="omName" style="font-size:18px;font-weight:800"></h3>
         <p id="omSub" style="font-size:12px;color:var(--muted);margin-bottom:10px"></p>
 
@@ -167,7 +175,7 @@
           <div style="display:flex;justify-content:space-between;padding:4px 0"><span>Selling Period:</span><strong id="omPeriod"></strong></div>
           <div style="display:flex;justify-content:space-between;padding:4px 0"><span>Pricing Method:</span><strong id="omPricingMethod"></strong></div>
           <div style="display:flex;justify-content:space-between;padding:4px 0"><span>Barangay Rate:</span><strong id="omRate" style="color:var(--green)"></strong></div>
-          <div style="display:flex;justify-content:space-between;padding:4px 0"><span>Order Limits:</span><strong id="omLimits"></strong></div>
+          <div id="omLimitsRow" style="display:flex;justify-content:space-between;padding:4px 0"><span>Order Limits:</span><strong id="omLimits"></strong></div>
         </div>
 
         <div class="form-row">
@@ -209,6 +217,18 @@
     _activeListing = item;
     document.getElementById('omListingId').value = item.id;
     document.getElementById('omPhoto').src = item.photo_url;
+    var gallery = document.getElementById('omPhotoGallery');
+    gallery.innerHTML = '';
+    (item.photo_urls || [item.photo_url]).forEach(function (url, index) {
+      var thumbnail = document.createElement('img');
+      thumbnail.src = url;
+      thumbnail.alt = 'Product photo ' + (index + 1);
+      thumbnail.style.cssText = 'width:58px;height:58px;object-fit:cover;border-radius:6px;cursor:pointer;border:1px solid var(--border)';
+      thumbnail.addEventListener('click', function () {
+        document.getElementById('omPhoto').src = url;
+      });
+      gallery.appendChild(thumbnail);
+    });
     document.getElementById('omName').textContent = item.product_name;
     document.getElementById('omSub').textContent = (item.english_name || '') + ' • ' + item.barangay_name;
     document.getElementById('omFarmer').textContent = item.farmer_name + ' (' + item.farmer_phone + ')';
@@ -223,13 +243,16 @@
       document.getElementById('omRate').textContent = '₱' + item.unit_price.toLocaleString('en-PH') + ' / ' + item.unit_label;
     }
 
+    document.getElementById('omLimitsRow').style.display = item.pricing_method === 'per_kg_liveweight' ? 'none' : 'flex';
     document.getElementById('omLimits').textContent = 'Min ' + item.min_order_qty + ' — Max ' + item.max_order_qty + ' ' + item.unit_label;
 
     var qtyInp = document.getElementById('omQty');
     qtyInp.min = item.min_order_qty;
     qtyInp.max = item.max_order_qty;
     qtyInp.value = item.min_order_qty;
-    document.getElementById('omQtyHint').textContent = 'Allowed: ' + item.min_order_qty + ' to ' + item.max_order_qty + ' (Stock: ' + item.available_qty + ')';
+    document.getElementById('omQtyHint').textContent = item.pricing_method === 'per_kg_liveweight'
+      ? 'Enter the number of head(s) to order (available: ' + item.available_qty + ').'
+      : 'Allowed: ' + item.min_order_qty + ' to ' + item.max_order_qty + ' (Stock: ' + item.available_qty + ')';
 
     var dateInp = document.getElementById('omPickupDate');
     var today = '<?= date('Y-m-d') ?>';

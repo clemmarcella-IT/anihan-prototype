@@ -74,6 +74,120 @@ function startLiveClock() {
   setInterval(tick, 1000);
 }
 
+function initTablePagination() {
+  document.querySelectorAll('.data-table').forEach(function (table, index) {
+    var tbody = table.tBodies[0];
+    if (!tbody) return;
+
+    var rows = Array.prototype.filter.call(tbody.rows, function (row) {
+      return !row.querySelector('td[colspan]');
+    });
+    if (!rows.length) return;
+
+    var pageSize = 5;
+    var currentPage = 1;
+    var controls = document.createElement('div');
+    controls.className = 'table-pagination';
+
+    var sizeLabel = document.createElement('label');
+    var sizeSelect = document.createElement('select');
+    sizeSelect.className = 'table-page-size';
+    sizeSelect.id = 'table-page-size-' + index;
+    sizeLabel.htmlFor = sizeSelect.id;
+    sizeLabel.textContent = 'Rows per page';
+
+    [5, 10, 15, 20].forEach(function (size) {
+      var option = document.createElement('option');
+      option.value = String(size);
+      option.textContent = String(size);
+      sizeSelect.appendChild(option);
+    });
+
+    var summary = document.createElement('span');
+    summary.className = 'table-page-summary';
+    summary.setAttribute('aria-live', 'polite');
+
+    var nav = document.createElement('div');
+    nav.className = 'table-page-nav';
+
+    var previousButton = document.createElement('button');
+    previousButton.type = 'button';
+    previousButton.className = 'btn btn-sm btn-secondary';
+    previousButton.textContent = 'Previous';
+    previousButton.setAttribute('aria-label', 'Previous table page');
+
+    var nextButton = document.createElement('button');
+    nextButton.type = 'button';
+    nextButton.className = 'btn btn-sm btn-secondary';
+    nextButton.textContent = 'Next';
+    nextButton.setAttribute('aria-label', 'Next table page');
+
+    nav.appendChild(previousButton);
+    nav.appendChild(nextButton);
+    controls.appendChild(sizeLabel);
+    controls.appendChild(sizeSelect);
+    controls.appendChild(summary);
+    controls.appendChild(nav);
+
+    var tableWrap = table.closest('.table-wrap');
+    if (tableWrap && tableWrap.parentNode) {
+      tableWrap.parentNode.insertBefore(controls, tableWrap);
+    } else {
+      table.parentNode.insertBefore(controls, table);
+    }
+
+    function renderPage() {
+      var pageCount = Math.max(1, Math.ceil(rows.length / pageSize));
+      currentPage = Math.min(currentPage, pageCount);
+      var firstRow = (currentPage - 1) * pageSize;
+      var lastRow = Math.min(firstRow + pageSize, rows.length);
+
+      rows.forEach(function (row, rowIndex) {
+        row.hidden = rowIndex < firstRow || rowIndex >= lastRow;
+      });
+
+      summary.textContent = 'Showing ' + (firstRow + 1) + '–' + lastRow + ' of ' + rows.length;
+      previousButton.disabled = currentPage === 1;
+      nextButton.disabled = currentPage === pageCount;
+    }
+
+    sizeSelect.addEventListener('change', function () {
+      pageSize = Number(sizeSelect.value);
+      currentPage = 1;
+      renderPage();
+    });
+    previousButton.addEventListener('click', function () {
+      if (currentPage > 1) {
+        currentPage -= 1;
+        renderPage();
+      }
+    });
+    nextButton.addEventListener('click', function () {
+      if (currentPage < Math.ceil(rows.length / pageSize)) {
+        currentPage += 1;
+        renderPage();
+      }
+    });
+
+    renderPage();
+  });
+}
+
+function initAvatarPreviews() {
+  document.querySelectorAll('[data-avatar-preview]').forEach(function (input) {
+    var preview = document.getElementById(input.getAttribute('data-avatar-preview'));
+    var previewUrl = null;
+    if (!preview) return;
+
+    input.addEventListener('change', function () {
+      if (!input.files || !input.files.length) return;
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      previewUrl = URL.createObjectURL(input.files[0]);
+      preview.src = previewUrl;
+    });
+  });
+}
+
 /* ============================================================================
    LIVE WEATHER INTEGRATION (Open-Meteo Free Weather API, No API Key Required)
    ============================================================================ */
@@ -344,6 +458,8 @@ document.addEventListener('DOMContentLoaded', function () {
     }
   });
 
+  initTablePagination();
+  initAvatarPreviews();
   startLiveClock();
   initLiveWeatherWidgets();
 });

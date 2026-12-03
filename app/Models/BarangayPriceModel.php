@@ -23,7 +23,7 @@ class BarangayPriceModel extends Model
             ->getResultArray();
     }
 
-    public function getPricesWithDetails(?int $barangayId = null, ?string $productType = null): array
+    public function getPricesWithDetails(?int $barangayId = null, ?string $productType = null, ?string $search = null): array
     {
         $builder = $this->db->table('barangay_product_prices bpp')
             ->select('bpp.*, b.name AS barangay_name, m.name AS municipality_name, p.name AS province_name,
@@ -39,6 +39,17 @@ class BarangayPriceModel extends Model
         }
         if ($productType !== null && $productType !== '' && $productType !== 'all') {
             $builder->where('pc.product_type', $productType);
+        }
+        if ($search !== null && trim($search) !== '') {
+            $search = trim($search);
+            $builder->groupStart()
+                ->like('bpp.product_name', $search)
+                ->orLike('bpp.english_name', $search)
+                ->orLike('pc.name', $search)
+                ->orLike('pc.product_type', $search)
+                ->orLike('bpp.pricing_method', $search)
+                ->orLike('bpp.effective_date', $search)
+                ->groupEnd();
         }
 
         return $builder->orderBy('b.name', 'ASC')

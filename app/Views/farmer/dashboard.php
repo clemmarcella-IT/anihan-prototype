@@ -14,14 +14,21 @@
   <!-- AGRI-WORKER ASSISTANCE BANNER -->
   <div style="background:linear-gradient(135deg,#fef7e6,#fff5db);border:2px solid #e5a01c;border-radius:14px;padding:16px 20px;margin-bottom:22px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px">
     <div style="display:flex;align-items:center;gap:14px">
-      <img src="https://images.unsplash.com/photo-1607748862156-7c548e7e98f4?w=200&q=80" alt="Agri-Worker" style="width:58px;height:58px;border-radius:50%;object-fit:cover;border:3px solid #c9861a">
+      <img src="<?= esc(! empty($agWorkerContact['avatar_url']) ? $agWorkerContact['avatar_url'] : 'https://images.unsplash.com/photo-1607748862156-7c548e7e98f4?w=200&q=80') ?>" alt="Agri-Worker" style="width:58px;height:58px;border-radius:50%;object-fit:cover;border:3px solid #c9861a">
       <div>
         <span style="display:inline-flex;background:#c9861a;color:#fff;font-size:10px;font-weight:800;padding:2px 8px;border-radius:12px;margin-bottom:4px">BARANGAY AGRI-WORKER ASSISTANCE</span>
         <h2 style="font-size:16px;font-weight:800;color:#3a2002">Need help setting prices, weighing livestock, or encoding listings?</h2>
-        <p style="font-size:12px;color:#6b4712">Contact Barangay Agri-Worker <strong>Enrique Dizon</strong> for barangay pricing &amp; Pass Code assistance.</p>
+        <?php if (! empty($agWorkerContact)): ?>
+          <p style="font-size:12px;color:#6b4712">Contact your Agri-Worker, <strong><?= esc($agWorkerContact['full_name']) ?></strong>, for barangay pricing &amp; Pass Code assistance.</p>
+        <?php else: ?>
+          <p style="font-size:12px;color:#6b4712">No Agri-Worker contact is linked to your account yet.</p>
+        <?php endif; ?>
       </div>
     </div>
-    <a href="tel:09193328819" style="background:#2e6f40;color:#fff;border-radius:10px;padding:10px 16px;font-size:15px;font-weight:800">&#128222; 0919-332-8819</a>
+    <?php if (! empty($agWorkerContact['mobile_number'])): ?>
+      <?php $workerPhoneLink = preg_replace('/[^0-9+]/', '', (string) $agWorkerContact['mobile_number']); ?>
+      <a href="tel:<?= esc($workerPhoneLink) ?>" style="background:#2e6f40;color:#fff;border-radius:10px;padding:10px 16px;font-size:15px;font-weight:800">&#128222; <?= esc($agWorkerContact['mobile_number']) ?></a>
+    <?php endif; ?>
   </div>
 
   <div class="stat-grid">
@@ -59,26 +66,35 @@
         <?php if (empty($listings)): ?>
           <div style="padding:28px;text-align:center;color:var(--muted)">No listings yet. <a href="<?= site_url('farmer/sell') ?>" style="color:var(--green);font-weight:700">Create your first listing</a>.</div>
         <?php else: ?>
-          <?php foreach (array_slice($listings, 0, 5) as $l): ?>
-            <div style="display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--border);flex-wrap:wrap">
-              <img src="<?= esc($l['photo_url']) ?>" alt="<?= esc($l['product_name']) ?>" class="order-thumb">
-              <div style="flex:1;min-width:170px">
-                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-                  <strong style="font-size:14px"><?= esc($l['product_name']) ?></strong>
-                  <span class="cat-tag cat-<?= esc($l['product_type']) ?>"><?= esc(ucfirst($l['product_type'])) ?></span>
-                  <span class="status-pill status-<?= esc($l['status']) ?>"><?= esc(ucfirst($l['status'])) ?></span>
-                </div>
-                <small style="color:var(--muted);display:block;font-size:11px;margin-top:2px">
-                  Selling: <?= esc($l['selling_start_date']) ?> to <?= esc($l['selling_end_date']) ?> &bull; Limits: <?= (int) $l['min_order_qty'] ?>&ndash;<?= (int) $l['max_order_qty'] ?> <?= esc($l['unit_label']) ?>
-                </small>
-                <small style="color:var(--ink2);font-size:11px"><?= (int) $l['available_qty'] ?> of <?= (int) $l['total_qty'] ?> <?= esc($l['unit_label']) ?> left</small>
-              </div>
-              <div style="text-align:right">
-                <strong style="color:var(--green);font-size:15px"><?= format_php((float) $l['display_unit_price']) ?></strong>
-                <small style="display:block;color:var(--muted);font-size:11px">per <?= esc($l['unit_label']) ?></small>
-              </div>
-            </div>
-          <?php endforeach; ?>
+          <div class="table-wrap">
+            <table class="data-table mobile-cards-table">
+              <thead>
+                <tr><th>Product</th><th>Selling Period</th><th>Stock &amp; Limits</th><th>Price</th><th>Status</th></tr>
+              </thead>
+              <tbody>
+                <?php foreach ($listings as $l): ?>
+                  <tr>
+                    <td data-label="Product">
+                      <div style="display:flex;align-items:center;gap:10px">
+                        <img src="<?= esc($l['photo_url']) ?>" alt="<?= esc($l['product_name']) ?>" class="order-thumb">
+                        <div>
+                          <strong><?= esc($l['product_name']) ?></strong>
+                          <span class="cat-tag cat-<?= esc($l['product_type']) ?>"><?= esc(ucfirst($l['product_type'])) ?></span>
+                        </div>
+                      </div>
+                    </td>
+                    <td data-label="Selling Period"><?= esc($l['selling_start_date']) ?> &ndash; <?= esc($l['selling_end_date']) ?></td>
+                    <td data-label="Stock & Limits">
+                      <strong><?= (int) $l['available_qty'] ?> / <?= (int) $l['total_qty'] ?> <?= esc($l['unit_label']) ?></strong>
+                      <small style="display:block;color:var(--muted)">Min <?= (int) $l['min_order_qty'] ?> &bull; Max <?= (int) $l['max_order_qty'] ?></small>
+                    </td>
+                    <td data-label="Price"><strong style="color:var(--green)"><?= format_php((float) $l['display_unit_price']) ?> / <?= esc($l['unit_label']) ?></strong></td>
+                    <td data-label="Status"><span class="status-pill status-<?= esc($l['status']) ?>"><?= esc(ucfirst($l['status'])) ?></span></td>
+                  </tr>
+                <?php endforeach; ?>
+              </tbody>
+            </table>
+          </div>
         <?php endif; ?>
       </div>
     </div>
@@ -92,22 +108,30 @@
         <?php if (empty($orders)): ?>
           <div style="padding:28px;text-align:center;color:var(--muted)">No incoming orders from suppliers yet.</div>
         <?php else: ?>
-          <?php foreach (array_slice($orders, 0, 5) as $o): ?>
-            <div style="display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--border);flex-wrap:wrap">
-              <img src="<?= esc($o['photo_url']) ?>" alt="<?= esc($o['product_name']) ?>" class="order-thumb">
-              <div style="flex:1;min-width:160px">
-                <strong style="font-size:13px;display:block"><?= esc($o['product_name']) ?> (#<?= esc($o['order_code']) ?>)</strong>
-                <small style="color:var(--muted);font-size:11px">Supplier: <?= esc($o['supplier_name']) ?> &bull; Pickup: <strong><?= esc($o['preferred_pickup_date']) ?></strong></small>
-                <div style="margin-top:4px">
-                  <span class="status-pill status-<?= esc($o['order_status'] === 'accepted' ? 'active' : $o['order_status']) ?>"><?= esc(ucfirst($o['order_status'])) ?></span>
-                </div>
-              </div>
-              <div style="text-align:right">
-                <strong style="color:var(--green)"><?= format_php((float) $o['total_amount']) ?></strong>
-                <a href="<?= site_url('farmer/orders') ?>" class="btn btn-sm btn-secondary" style="display:block;margin-top:4px">Review</a>
-              </div>
-            </div>
-          <?php endforeach; ?>
+          <div class="table-wrap">
+            <table class="data-table mobile-cards-table">
+              <thead>
+                <tr><th>Order &amp; Product</th><th>Supplier</th><th>Pickup Date</th><th>Status</th><th>Total</th><th>Action</th></tr>
+              </thead>
+              <tbody>
+                <?php foreach ($orders as $o): ?>
+                  <tr>
+                    <td data-label="Order & Product">
+                      <div style="display:flex;align-items:center;gap:10px">
+                        <img src="<?= esc($o['photo_url']) ?>" alt="<?= esc($o['product_name']) ?>" class="order-thumb">
+                        <div><strong><?= esc($o['product_name']) ?></strong><small style="display:block;color:var(--muted)">#<?= esc($o['order_code']) ?></small></div>
+                      </div>
+                    </td>
+                    <td data-label="Supplier"><?= esc($o['supplier_name']) ?></td>
+                    <td data-label="Pickup Date"><?= esc($o['preferred_pickup_date']) ?></td>
+                    <td data-label="Status"><span class="status-pill status-<?= esc($o['order_status'] === 'accepted' ? 'active' : $o['order_status']) ?>"><?= esc(ucfirst($o['order_status'])) ?></span></td>
+                    <td data-label="Total"><strong style="color:var(--green)"><?= format_php((float) $o['total_amount']) ?></strong></td>
+                    <td data-label="Action"><a href="<?= site_url('farmer/orders') ?>" class="btn btn-sm btn-secondary">Review</a></td>
+                  </tr>
+                <?php endforeach; ?>
+              </tbody>
+            </table>
+          </div>
         <?php endif; ?>
       </div>
     </div>

@@ -13,6 +13,7 @@ class FarmerController extends BaseController
     public function index()
     {
         $user = $this->currentUser();
+        $userModel = new UserModel();
         $listingModel = new ListingModel();
         $orderModel = new OrderModel();
 
@@ -31,6 +32,7 @@ class FarmerController extends BaseController
             'listings'        => $listings,
             'activeCount'     => count($activeListings),
             'orders'          => $orders,
+            'agWorkerContact' => $userModel->getRegisteringAgWorker((int) $user['id']),
             'pendingCount'    => count($pendingOrders),
             'incomingCount'   => count($incomingOrders),
             'completedCount'  => count($completedOrders),
@@ -72,61 +74,82 @@ class FarmerController extends BaseController
 
         $listingId = (int) $this->request->getPost('listing_id');
         $barangayPriceId = (int) $this->request->getPost('barangay_price_id');
-        $categoryId = (int) $this->request->getPost('category_id');
-        $productName = trim((string) $this->request->getPost('product_name'));
-        $englishName = trim((string) $this->request->getPost('english_name'));
-        $pricingMethod = trim((string) $this->request->getPost('pricing_method'));
         $totalQty = (int) $this->request->getPost('total_qty');
         $minOrderQty = (int) $this->request->getPost('min_order_qty');
         $maxOrderQty = (int) $this->request->getPost('max_order_qty');
         $startDate = trim((string) $this->request->getPost('selling_start_date'));
         $endDate = trim((string) $this->request->getPost('selling_end_date'));
         $pickupAddress = trim((string) $this->request->getPost('pickup_address'));
-        $photoUrl = trim((string) $this->request->getPost('photo_url'));
         $details = trim((string) $this->request->getPost('details'));
         $livestockWeight = $this->request->getPost('livestock_weight_kg');
 
-        if ($totalQty < 1 || $minOrderQty < 1) {
-            return redirect()->back()->with('error', 'Total quantity and minimum order quantity must be at least 1.');
-        }
-        if ($maxOrderQty < $minOrderQty) {
-            return redirect()->back()->with('error', 'Maximum order quantity must be greater than or equal to the minimum order quantity.');
-        }
-        if ($maxOrderQty > $totalQty) {
-            return redirect()->back()->with('error', 'Maximum order quantity cannot exceed the total available quantity.');
+        if ($totalQty < 1) {
+            return redirect()->back()->with('error', 'Total available quantity must be at least 1.');
         }
 
         if ($startDate === '' || $endDate === '' || $endDate < $startDate) {
             return redirect()->back()->with('error', 'Selling end date must be on or after the selling start date.');
         }
 
-        // Authoritative Barangay Pricing Lookup (Agri-Worker set price for farmer's barangay)
-        $unitPrice = (float) $this->request->getPost('unit_price');
-        if ($barangayPriceId > 0) {
-            $bp = $priceModel->findPriceWithCategory($barangayPriceId);
-            if ($bp && (int) $bp['barangay_id'] === (int) $user['barangay_id']) {
-                $unitPrice = (float) $bp['unit_price'];
-                $pricingMethod = $bp['pricing_method'];
-                $categoryId = (int) $bp['category_id'];
-                if ($productName === '') {
-                    $productName = $bp['product_name'];
-                }
-                if ($englishName === '' && ! empty($bp['english_name'])) {
-                    $englishName = $bp['english_name'];
-                }
+        $existing = null;
+        if ($listingId > 0) {
+            $existing = $listingModel->find($listingId);
+            if (! $existing || (int) $existing['farmer_id'] !== (int) $user['id']) {
+                return redirect()->back()->with('error', 'Listing not found.');
             }
         }
 
-        if ($unitPrice <= 0) {
-            return redirect()->back()->with('error', 'Barangay unit price must be greater than zero. Ask your Agri-Worker to set the barangay price.');
+        if ($barangayPriceId <= 0) {
+            return redirect()->back()->with('error', 'Select a product with a price set by your Agri-Worker before publishing.');
+        }
+
+        $barangayPrice = $priceModel->findPriceWithCategory($barangayPriceId);
+        $sameExistingRule = $existing && (int) $existing['barangay_price_id'] === $barangayPriceId;
+        if (! $barangayPrice || (int) $barangayPrice['barangay_id'] !== (int) $user['barangay_id']) {
+            return redirect()->back()->with('error', 'That price rule does not belong to your barangay.');
+        }
+        if ((int) $barangayPrice['is_active'] !== 1 && ! $sameExistingRule) {
+            return redirect()->back()->with('error', 'Choose an active barangay price set by your Agri-Worker.');
+        }
+
+        $productName = (string) $barangayPrice['product_name'];
+        $categoryId = (int) $barangayPrice['category_id'];
+        $pricingMethod = (string) $barangayPrice['pricing_method'];
+        $englishName = $barangayPrice['english_name'] ?: null;
+        if ($sameExistingRule && ! empty($existing['english_name'])) {
+            $englishName = $existing['english_name'];
+        }
+
+        $unitPrice = (float) $barangayPrice['unit_price'];
+        $usingArchivedListingRate = false;
+        if ((int) $barangayPrice['is_active'] !== 1 && $sameExistingRule) {
+            $unitPrice = (float) $existing['unit_price'];
+            $usingArchivedListingRate = true;
+            if ($pricingMethod === 'per_egg' && $existing['unit_label'] === 'egg') {
+                $unitPrice *= eggs_per_tray();
+            }
+        }
+        if ($productName === '' || $categoryId <= 0 || $unitPrice <= 0
+            || ! in_array($pricingMethod, ['per_kg', 'per_sack', 'per_kg_liveweight', 'per_egg'], true)) {
+            return redirect()->back()->with('error', 'The selected barangay price rule is invalid. Ask your Agri-Worker to review it.');
         }
 
         $unitLabel = match ($pricingMethod) {
             'per_sack'          => 'sack',
             'per_kg_liveweight' => 'head',
-            'per_egg'           => 'egg',
+            'per_egg'           => 'tray',
             default             => 'kg',
         };
+        if ($pricingMethod === 'per_egg' && ! $usingArchivedListingRate) {
+            $unitPrice *= eggs_per_tray();
+        }
+
+        if ($pricingMethod === 'per_kg_liveweight') {
+            $minOrderQty = 1;
+            $maxOrderQty = $totalQty;
+        } elseif ($minOrderQty < 1 || $maxOrderQty < $minOrderQty || $maxOrderQty > $totalQty) {
+            return redirect()->back()->with('error', 'For crops and eggs, set order limits between 1 and the total available quantity.');
+        }
 
         $weightVal = null;
         if ($pricingMethod === 'per_kg_liveweight') {
@@ -136,12 +159,16 @@ class FarmerController extends BaseController
             }
         }
 
-        if ($photoUrl === '') {
-            $photoUrl = match ($pricingMethod) {
-                'per_kg_liveweight' => 'https://images.unsplash.com/photo-1516467508483-a7212febe31a?w=600&q=80',
-                'per_egg'           => 'https://images.unsplash.com/photo-1582722872445-44dc5f7e3c8f?w=600&q=80',
-                default             => 'https://images.unsplash.com/photo-1546094096-0df4bcaaa337?w=600&q=80',
-            };
+        $photoUploads = $this->storeProductPhotoUploads();
+        if ($photoUploads['error'] !== null) {
+            return redirect()->back()->with('error', $photoUploads['error']);
+        }
+        if ($photoUploads['paths'] !== []) {
+            $photoUrl = json_encode($photoUploads['paths'], JSON_UNESCAPED_SLASHES);
+        } elseif ($existing) {
+            $photoUrl = $existing['photo_url'];
+        } else {
+            return redirect()->back()->with('error', 'Upload at least one product photo before publishing the listing.');
         }
 
         $status = ($endDate < date('Y-m-d')) ? 'closed' : 'active';
@@ -152,7 +179,7 @@ class FarmerController extends BaseController
             'category_id'         => $categoryId ?: 1,
             'barangay_id'         => (int) $user['barangay_id'],
             'product_name'        => $productName,
-            'english_name'        => $englishName ?: null,
+            'english_name'        => $englishName,
             'pricing_method'      => $pricingMethod,
             'unit_label'          => $unitLabel,
             'unit_price'          => $unitPrice,
@@ -171,10 +198,6 @@ class FarmerController extends BaseController
         ];
 
         if ($listingId > 0) {
-            $existing = $listingModel->find($listingId);
-            if (! $existing || (int) $existing['farmer_id'] !== (int) $user['id']) {
-                return redirect()->back()->with('error', 'Listing not found.');
-            }
             $payload['available_qty'] = min((int) $existing['available_qty'], $totalQty);
             if ($payload['available_qty'] === 0 && $totalQty > (int) $existing['total_qty']) {
                 $payload['available_qty'] = $totalQty - (int) $existing['total_qty'];
@@ -456,9 +479,40 @@ class FarmerController extends BaseController
         $barangayName = trim((string) $this->request->getPost('barangay_name'));
         $municipalityName = trim((string) $this->request->getPost('municipality_name'));
         $provinceName = trim((string) $this->request->getPost('province_name'));
-        $avatarUrl = trim((string) $this->request->getPost('avatar_url'));
 
-        $barangayId = $locationModel->findOrCreateBarangay($barangayName, $municipalityName, $provinceName);
+        if ($fullName === '' || $email === '' || $mobile === '' || ! filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            return redirect()->back()->with('error', 'Enter a name, valid email address, and mobile number.');
+        }
+        if (! $userModel->isEmailAvailable($email, (int) $user['id'])) {
+            return redirect()->back()->with('error', 'That email address is already in use.');
+        }
+
+        if (! empty($user['switched_from_ag_worker'])) {
+            $workerBackup = $this->session->get('ag_worker_backup');
+            $worker = ! empty($workerBackup['id'])
+                ? $userModel->getFullUserById((int) $workerBackup['id'])
+                : null;
+            if (! $worker || $worker['role_code'] !== 'ag_worker'
+                || (int) ($worker['barangay_id'] ?? 0) <= 0
+                || (int) $worker['barangay_id'] !== (int) $user['barangay_id']) {
+                return redirect()->back()->with('error', 'Access denied: assisted profile updates must stay within the Agri-Worker assigned barangay.');
+            }
+            $barangayId = (int) $worker['barangay_id'];
+            $assignedBarangay = $locationModel->getBarangayDetails($barangayId);
+            if (! $assignedBarangay) {
+                return redirect()->back()->with('error', 'The Agri-Worker assigned barangay could not be found.');
+            }
+            $barangayName = $assignedBarangay['barangay_name'];
+            $municipalityName = $assignedBarangay['municipality_name'];
+            $provinceName = $assignedBarangay['province_name'];
+        } else {
+            $barangayId = $locationModel->findOrCreateBarangay($barangayName, $municipalityName, $provinceName);
+        }
+
+        $photoUpload = $this->storeProfilePhotoUpload();
+        if ($photoUpload['error'] !== null) {
+            return redirect()->back()->with('error', $photoUpload['error']);
+        }
 
         $userFields = [
             'full_name'     => $fullName,
@@ -467,8 +521,8 @@ class FarmerController extends BaseController
             'barangay_id'   => $barangayId,
             'purok_street'  => $purok,
         ];
-        if ($avatarUrl !== '') {
-            $userFields['avatar_url'] = $avatarUrl;
+        if ($photoUpload['url'] !== null) {
+            $userFields['avatar_url'] = $photoUpload['url'];
         }
 
         $userModel->updateProfileDetails((int) $user['id'], $userFields, [

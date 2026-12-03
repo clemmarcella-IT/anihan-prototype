@@ -16,8 +16,18 @@
           <span>(<?= (int) ($profile['farmer_rating_count'] ?? 0) ?> supplier reviews)</span>
         </div>
 
-        <form method="post" action="<?= site_url('farmer/account/update') ?>">
+        <form method="post" action="<?= site_url('farmer/account/update') ?>" enctype="multipart/form-data">
           <?= csrf_field() ?>
+          <div class="avatar-section">
+            <div class="avatar-current-wrap">
+              <img id="farmerAvatarPreview" src="<?= esc($profile['avatar_url'] ?: 'https://images.unsplash.com/photo-1595211877493-41a4e5f236b3?w=200&q=80') ?>" alt="Profile photo">
+            </div>
+            <div style="flex:1;min-width:190px">
+              <label for="farmerProfilePhoto" style="font-size:12px;font-weight:700;display:block;margin-bottom:6px">Upload Profile Photo</label>
+              <input type="file" name="profile_photo" id="farmerProfilePhoto" accept="image/jpeg,image/png,image/webp" data-avatar-preview="farmerAvatarPreview">
+              <small style="display:block;color:var(--muted);margin-top:5px">JPG, PNG, or WebP; maximum 2 MB.</small>
+            </div>
+          </div>
           <div class="form-group">
             <label for="fName">Full Name</label>
             <input type="text" id="fName" name="full_name" value="<?= esc($profile['full_name']) ?>" required>
@@ -49,11 +59,15 @@
             </div>
             <div class="form-group">
               <label for="fBrgy">Barangay (Isulan Only)</label>
-              <select id="fBrgy" name="barangay_name" required>
-                <?php foreach ($barangays as $b): ?>
-                  <option value="<?= esc($b['barangay_name']) ?>" <?= $b['barangay_name'] === $profile['barangay_name'] ? 'selected' : '' ?>><?= esc($b['barangay_name']) ?></option>
-                <?php endforeach; ?>
-              </select>
+              <?php if (! empty($user['switched_from_ag_worker'])): ?>
+                <input type="text" id="fBrgy" value="<?= esc($profile['barangay_name']) ?>" readonly style="background:var(--cream)">
+              <?php else: ?>
+                <select id="fBrgy" name="barangay_name" required>
+                  <?php foreach ($barangays as $b): ?>
+                    <option value="<?= esc($b['barangay_name']) ?>" <?= $b['barangay_name'] === $profile['barangay_name'] ? 'selected' : '' ?>><?= esc($b['barangay_name']) ?></option>
+                  <?php endforeach; ?>
+                </select>
+              <?php endif; ?>
             </div>
           </div>
           <div class="form-row">
@@ -66,10 +80,6 @@
               <input type="text" id="fProv" name="province_name" value="Sultan Kudarat" readonly style="background:var(--cream)" required>
             </div>
           </div>
-          <div class="form-group">
-            <label for="fAvatar">Avatar URL</label>
-            <input type="url" id="fAvatar" name="avatar_url" value="<?= esc($profile['avatar_url'] ?? '') ?>">
-          </div>
           <button type="submit" class="btn btn-primary btn-full">Save Farm Profile</button>
         </form>
       </div>
@@ -81,20 +91,29 @@
         <?php if (empty($reviews)): ?>
           <p style="color:var(--muted);font-size:13px">No supplier reviews yet.</p>
         <?php else: ?>
-          <?php foreach ($reviews as $rev): ?>
-            <div style="padding:12px 0;border-bottom:1px solid var(--border)">
-              <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px">
-                <strong><?= esc($rev['supplier_name']) ?> &bull; <?= esc($rev['product_name']) ?></strong>
-                <span style="color:var(--muted)"><?= esc(date('M d, Y', strtotime($rev['created_at']))) ?></span>
-              </div>
-              <div style="font-size:12px;margin:4px 0">
-                Product: <?= (int) $rev['product_rating'] ?>/5 &bull; Farmer: <?= (int) $rev['farmer_rating'] ?>/5
-              </div>
-              <?php if (! empty($rev['farmer_comment'])): ?>
-                <p style="font-size:13px;color:var(--ink2)"><?= esc($rev['farmer_comment']) ?></p>
-              <?php endif; ?>
-            </div>
-          <?php endforeach; ?>
+          <div class="table-wrap">
+            <table class="data-table mobile-cards-table">
+              <thead>
+                <tr><th>Supplier &amp; Product</th><th>Date</th><th>Ratings</th><th>Comment</th></tr>
+              </thead>
+              <tbody>
+                <?php foreach ($reviews as $rev): ?>
+                  <tr>
+                    <td data-label="Supplier & Product">
+                      <strong><?= esc($rev['supplier_name']) ?></strong>
+                      <small style="display:block;color:var(--muted)"><?= esc($rev['product_name']) ?></small>
+                    </td>
+                    <td data-label="Date"><?= esc(date('M d, Y', strtotime($rev['created_at']))) ?></td>
+                    <td data-label="Ratings">
+                      Product: <?= (int) $rev['product_rating'] ?>/5<br>
+                      Farmer: <?= (int) $rev['farmer_rating'] ?>/5
+                    </td>
+                    <td data-label="Comment"><?= esc($rev['farmer_comment'] ?: 'No comment') ?></td>
+                  </tr>
+                <?php endforeach; ?>
+              </tbody>
+            </table>
+          </div>
         <?php endif; ?>
       </div>
     </div>

@@ -327,6 +327,8 @@ class ListingModel extends Model
 
     private function hydrateListing(array $row): array
     {
+        $row['photo_urls'] = product_photo_urls($row['photo_url'] ?? null);
+        $row['photo_url'] = product_primary_photo($row['photo_url'] ?? null);
         $row['farmer_initials'] = user_initials($row['farmer_name'] ?? 'FM');
         $row['location_display'] = implode(', ', array_filter([
             $row['barangay_name'] ?? '',

@@ -2,9 +2,13 @@
   <div class="portal-hero hero-farmer">
     <div class="hero-badge">Farm Inventory &bull; Supplier Pickup Only</div>
     <h1>My Farm Listings &amp; Selling Periods</h1>
-    <p>Barangay prices are set by your Agri-Worker for <strong><?= esc($user['barangay_name']) ?></strong>. Set min/max order quantities and selling start/end dates. Expired listings close automatically.</p>
+    <p>Barangay prices are set by your Agri-Worker for <strong><?= esc($user['barangay_name']) ?></strong>. Set order limits for crops and eggs, and selling start/end dates. Livestock orders are limited by available head count. Expired listings close automatically.</p>
     <div class="quick-actions">
-      <button type="button" class="btn" style="background:#f0c060;color:#332200;font-weight:800" onclick="openAddListingModal()">+ Add New Product Listing</button>
+      <?php if (! empty($barangayPrices)): ?>
+        <button type="button" class="btn" style="background:#f0c060;color:#332200;font-weight:800" onclick="openAddListingModal()">+ Add New Product Listing</button>
+      <?php else: ?>
+        <button type="button" class="btn" style="background:#eee;color:#666" disabled title="Ask your Agri-Worker to set a barangay price first">No Barangay Price Set</button>
+      <?php endif; ?>
       <button type="button" class="btn-pdf" onclick="exportListingsPDF()">&#128196; Export PDF</button>
     </div>
   </div>
@@ -17,23 +21,37 @@
         <small style="color:var(--muted);font-size:12px">Set by Barangay Agri-Worker &bull; Automatically applied when you create a listing</small>
       </div>
     </div>
-    <div class="panel-body" style="padding:12px 18px;display:flex;gap:10px;flex-wrap:wrap">
+    <div class="panel-body" style="padding:0">
       <?php if (empty($barangayPrices)): ?>
-        <span style="font-size:13px;color:var(--muted)">No barangay price rules configured yet for <?= esc($user['barangay_name']) ?>. Contact your Agri-Worker to set barangay rates.</span>
+        <div style="padding:12px 18px;font-size:13px;color:var(--muted)">No barangay price rules configured yet for <?= esc($user['barangay_name']) ?>. Contact your Agri-Worker to set barangay rates.</div>
       <?php else: ?>
-        <?php foreach ($barangayPrices as $bp): ?>
-          <div style="background:var(--cream);border:1px solid var(--border);border-radius:10px;padding:8px 12px;font-size:12px">
-            <strong><?= esc($bp['product_name']) ?></strong>
-            <span class="cat-tag cat-<?= esc($bp['product_type']) ?>" style="margin-left:4px"><?= esc(ucfirst($bp['product_type'])) ?></span>
-            <div style="color:var(--green);font-weight:700;margin-top:2px">
-              <?php if ($bp['pricing_method'] === 'per_kg_liveweight'): ?>
-                <?= format_php((float) $bp['unit_price']) ?> / kg <span style="font-weight:500;color:var(--muted)">(enter weight in kg when listing)</span>
-              <?php else: ?>
-                <?= format_php((float) $bp['unit_price']) ?> / <?= esc($bp['unit_label']) ?>
-              <?php endif; ?>
-            </div>
-          </div>
-        <?php endforeach; ?>
+        <div class="table-wrap">
+          <table class="data-table mobile-cards-table">
+            <thead>
+              <tr><th>Product</th><th>Type</th><th>Barangay Price</th></tr>
+            </thead>
+            <tbody>
+              <?php foreach ($barangayPrices as $bp): ?>
+                <tr>
+                  <td data-label="Product"><strong><?= esc($bp['product_name']) ?></strong></td>
+                  <td data-label="Type"><span class="cat-tag cat-<?= esc($bp['product_type']) ?>"><?= esc(ucfirst($bp['product_type'])) ?></span></td>
+                  <td data-label="Barangay Price">
+                    <strong style="color:var(--green)">
+                      <?php if ($bp['pricing_method'] === 'per_kg_liveweight'): ?>
+                        <?= format_php((float) $bp['unit_price']) ?> / kg
+                      <?php else: ?>
+                        <?= format_php((float) $bp['unit_price']) ?> / <?= esc($bp['unit_label']) ?>
+                      <?php endif; ?>
+                    </strong>
+                    <?php if ($bp['pricing_method'] === 'per_kg_liveweight'): ?>
+                      <small style="display:block;color:var(--muted)">(enter weight in kg when listing)</small>
+                    <?php endif; ?>
+                  </td>
+                </tr>
+              <?php endforeach; ?>
+            </tbody>
+          </table>
+        </div>
       <?php endif; ?>
     </div>
   </div>
@@ -94,7 +112,11 @@
                   <td data-label="Stock & Limits">
                     <div>
                       <strong><?= (int) $item['available_qty'] ?> / <?= (int) $item['total_qty'] ?> <?= esc($item['unit_label']) ?></strong>
-                      <small style="display:block;color:var(--muted);font-size:11px">Min: <?= (int) $item['min_order_qty'] ?> &bull; Max: <?= (int) $item['max_order_qty'] ?></small>
+                      <?php if ($item['pricing_method'] !== 'per_kg_liveweight'): ?>
+                        <small style="display:block;color:var(--muted);font-size:11px">Min: <?= (int) $item['min_order_qty'] ?> &bull; Max: <?= (int) $item['max_order_qty'] ?></small>
+                      <?php else: ?>
+                        <small style="display:block;color:var(--muted);font-size:11px">Order by head; up to available stock</small>
+                      <?php endif; ?>
                     </div>
                   </td>
                   <td data-label="Selling Period">
@@ -138,32 +160,32 @@
       <h2 id="lmTitle">Add New Product Listing</h2>
       <button type="button" class="modal-close" data-close-modal>&times;</button>
     </div>
-    <form method="post" action="<?= site_url('farmer/sell/save') ?>">
+    <form method="post" action="<?= site_url('farmer/sell/save') ?>" enctype="multipart/form-data">
       <?= csrf_field() ?>
       <input type="hidden" name="listing_id" id="lmId" value="0">
 
       <div class="modal-body">
-        <?php if (! empty($barangayPrices)): ?>
-          <div class="form-group">
-            <label for="lmBrgyPrice">Select Barangay-Priced Product (Set by Agri-Worker for <?= esc($user['barangay_name']) ?>)</label>
-            <select name="barangay_price_id" id="lmBrgyPrice" onchange="applyBarangayPrice(this.value)">
-              <option value="0">-- Custom / Choose Barangay Price Rule --</option>
-              <?php foreach ($barangayPrices as $bp): ?>
-                <option value="<?= (int) $bp['id'] ?>">
-                  <?= esc($bp['product_name']) ?> — <?= format_php((float) $bp['unit_price']) ?>/<?= $bp['pricing_method'] === 'per_kg_liveweight' ? 'kg (farmer sets weight)' : esc($bp['unit_label']) ?>
-                </option>
-              <?php endforeach; ?>
-            </select>
-            <div class="form-hint">Choosing a barangay rule automatically applies the Agri-Worker's regulated barangay rate.</div>
-          </div>
-        <?php else: ?>
-          <input type="hidden" name="barangay_price_id" value="0">
-        <?php endif; ?>
+        <div class="form-group">
+          <label for="lmBrgyPrice">Select Barangay-Priced Product (Set by Agri-Worker for <?= esc($user['barangay_name']) ?>) *</label>
+          <select name="barangay_price_id" id="lmBrgyPrice" required onchange="applyBarangayPrice(this.value)">
+            <option value="" disabled selected>-- Choose a barangay price --</option>
+            <?php foreach ($barangayPrices as $bp): ?>
+              <option value="<?= (int) $bp['id'] ?>">
+                <?= esc($bp['product_name']) ?> — <?= format_php((float) $bp['unit_price']) ?>/<?= $bp['pricing_method'] === 'per_kg_liveweight' ? 'kg (farmer sets weight)' : esc($bp['unit_label']) ?>
+              </option>
+            <?php endforeach; ?>
+          </select>
+          <?php if (empty($barangayPrices)): ?>
+            <div class="form-hint">No active prices are set. Ask your Agri-Worker to set a barangay rate before creating a listing.</div>
+          <?php else: ?>
+            <div class="form-hint">The Agri-Worker sets the product, pricing method, and rate. You can set your available quantity and order limits.</div>
+          <?php endif; ?>
+        </div>
 
         <div class="form-row">
           <div class="form-group">
             <label for="lmCategory">Category</label>
-            <select name="category_id" id="lmCategory" required onchange="onCategoryOrMethodChange()">
+            <select id="lmCategory" disabled>
               <?php foreach ($categories as $cat): ?>
                 <option value="<?= (int) $cat['id'] ?>" data-type="<?= esc($cat['product_type']) ?>" data-method="<?= esc($cat['default_pricing_method']) ?>">
                   <?= esc(ucfirst($cat['product_type'])) ?> — <?= esc($cat['name']) ?>
@@ -173,30 +195,24 @@
           </div>
           <div class="form-group">
             <label for="lmMethod">Pricing Method</label>
-            <select name="pricing_method" id="lmMethod" required onchange="onPricingMethodChange()">
+            <select id="lmMethod" disabled>
               <option value="per_kg">Agricultural Product — Price per kg</option>
               <option value="per_sack">Agricultural Product — Price per sack</option>
               <option value="per_kg_liveweight">Livestock — Weight (kg) &times; Price/kg</option>
-              <option value="per_egg">Eggs — Price per egg (no weight)</option>
+              <option value="per_egg">Eggs — Barangay price per egg; listed by tray</option>
             </select>
           </div>
         </div>
 
-        <div class="form-row">
-          <div class="form-group">
-            <label for="lmName">Product Name *</label>
-            <input type="text" name="product_name" id="lmName" required placeholder="e.g. Kamatis (Diamante Max)">
-          </div>
-          <div class="form-group">
-            <label for="lmEng">English / Market Name</label>
-            <input type="text" name="english_name" id="lmEng" placeholder="e.g. Tomatoes">
-          </div>
+        <div class="form-group">
+          <label for="lmName">Product Name (set by barangay)</label>
+          <input type="text" id="lmName" readonly style="background:var(--cream)">
         </div>
 
         <div class="form-row">
           <div class="form-group">
-            <label for="lmUnitPrice" id="lmPriceLbl">Barangay Price per Unit (PHP) *</label>
-            <input type="number" step="0.01" min="0.5" name="unit_price" id="lmUnitPrice" required oninput="updateLiveCalcHint()">
+            <label for="lmUnitPrice" id="lmPriceLbl">Barangay Price per Unit (PHP)</label>
+            <input type="number" id="lmUnitPrice" readonly required style="background:var(--cream)" oninput="updateLiveCalcHint()">
           </div>
           <div class="form-group hidden" id="lmWeightGroup">
             <label for="lmWeight">Livestock Weight (kg per head) *</label>
@@ -209,18 +225,18 @@
         </div>
 
         <div class="form-group">
-          <label for="lmTotal">Total Available Quantity *</label>
+          <label for="lmTotal" id="lmTotalLbl">Total Available Quantity *</label>
           <input type="number" min="1" name="total_qty" id="lmTotal" required value="100" oninput="updateOrderLimitsHint()">
         </div>
 
         <div class="form-row">
-          <div class="form-group">
-            <label for="lmMin">Minimum Order Quantity *</label>
+          <div class="form-group" id="lmMinGroup">
+            <label for="lmMin" id="lmMinLbl">Minimum Order Quantity *</label>
             <input type="number" min="1" name="min_order_qty" id="lmMin" required value="5" placeholder="Min qty" oninput="updateOrderLimitsHint()">
             <div class="form-hint">Lowest quantity a supplier can order</div>
           </div>
-          <div class="form-group">
-            <label for="lmMax">Maximum Order Quantity *</label>
+          <div class="form-group" id="lmMaxGroup">
+            <label for="lmMax" id="lmMaxLbl">Maximum Order Quantity *</label>
             <input type="number" min="1" name="max_order_qty" id="lmMax" required value="100" placeholder="Max qty" oninput="updateOrderLimitsHint()">
             <div class="form-hint">Highest quantity per order (up to stock)</div>
           </div>
@@ -246,8 +262,10 @@
         </div>
 
         <div class="form-group">
-          <label for="lmPhoto">Photo URL (optional)</label>
-          <input type="url" name="photo_url" id="lmPhoto" placeholder="https://images.unsplash.com/...">
+          <label for="lmPhotos">Product Photos (1–3, JPG/PNG/WebP, up to 2 MB each) *</label>
+          <input type="file" name="product_photos[]" id="lmPhotos" accept="image/jpeg,image/png,image/webp" multiple required onchange="previewProductPhotos(this)">
+          <div class="form-hint" id="lmPhotoHint">Upload at least one clear photo of the product. Existing photos are kept when editing without selecting new ones.</div>
+          <div id="lmPhotoPreview" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"></div>
         </div>
 
         <div class="form-group">
@@ -266,19 +284,28 @@
 
 <script>
   var BRGY_PRICES = <?= json_encode($barangayPrices) ?>;
+  var EXISTING_LISTING_PRICE_RULE = null;
+  var EXISTING_PRODUCT_PHOTOS = [];
 
   function applyBarangayPrice(priceId) {
     var priceEl = document.getElementById('lmUnitPrice');
     var rule = BRGY_PRICES.find(function (p) { return String(p.id) === String(priceId); });
+    if (!rule && EXISTING_LISTING_PRICE_RULE && String(EXISTING_LISTING_PRICE_RULE.id) === String(priceId)) {
+      rule = EXISTING_LISTING_PRICE_RULE;
+    }
     if (!rule) {
-      priceEl.readOnly = false;
-      priceEl.style.background = '';
+      document.getElementById('lmCategory').selectedIndex = 0;
+      document.getElementById('lmMethod').selectedIndex = 0;
+      document.getElementById('lmName').value = '';
+      priceEl.value = '';
+      priceEl.readOnly = true;
+      priceEl.style.background = 'var(--cream)';
+      onPricingMethodChange();
       return;
     }
     document.getElementById('lmCategory').value = rule.category_id;
     document.getElementById('lmMethod').value = rule.pricing_method;
     document.getElementById('lmName').value = rule.product_name;
-    document.getElementById('lmEng').value = rule.english_name || '';
     priceEl.value = rule.unit_price;
     priceEl.readOnly = true;
     priceEl.style.background = 'var(--cream)';
@@ -289,15 +316,6 @@
     if (rule.pricing_method === 'per_kg_liveweight') {
       document.getElementById('lmWeight').focus();
     }
-  }
-
-  function onCategoryOrMethodChange() {
-    var sel = document.getElementById('lmCategory');
-    var opt = sel.options[sel.selectedIndex];
-    if (opt && opt.getAttribute('data-method')) {
-      document.getElementById('lmMethod').value = opt.getAttribute('data-method');
-    }
-    onPricingMethodChange();
   }
 
   function onPricingMethodChange() {
@@ -315,7 +333,7 @@
       wInp.required = false;
       wInp.value = '';
       if (method === 'per_sack') pLbl.textContent = 'Barangay Price per Sack (PHP/sack) *';
-      else if (method === 'per_egg') pLbl.textContent = 'Barangay Price per Egg (PHP/egg — no weight) *';
+      else if (method === 'per_egg') pLbl.textContent = 'Barangay Price per Egg (PHP/egg; listing price is per 30-egg tray) *';
       else pLbl.textContent = 'Barangay Price per Kilogram (PHP/kg) *';
     }
     updateLiveCalcHint();
@@ -323,13 +341,26 @@
 
   function updateOrderLimitsHint() {
     var method = document.getElementById('lmMethod').value;
-    var unit = method === 'per_sack' ? 'sack(s)' : (method === 'per_kg_liveweight' ? 'head(s)' : (method === 'per_egg' ? 'egg(s)' : 'kg'));
+    var isLivestock = method === 'per_kg_liveweight';
+    var unit = method === 'per_sack' ? 'sack(s)' : (method === 'per_egg' ? 'tray(s)' : (isLivestock ? 'head(s)' : 'kg'));
     var totalEl = document.getElementById('lmTotal');
     var minEl = document.getElementById('lmMin');
     var maxEl = document.getElementById('lmMax');
+    var minGroup = document.getElementById('lmMinGroup');
+    var maxGroup = document.getElementById('lmMaxGroup');
     var total = parseInt(totalEl.value, 10) || 1;
     var minV = parseInt(minEl.value, 10) || 1;
     var maxV = parseInt(maxEl.value, 10) || minV;
+    document.getElementById('lmTotalLbl').textContent = 'Total Available Quantity (' + unit + ') *';
+    minGroup.classList.toggle('hidden', isLivestock);
+    maxGroup.classList.toggle('hidden', isLivestock);
+    document.getElementById('lmLimitsHint').classList.toggle('hidden', isLivestock);
+    minEl.disabled = isLivestock;
+    maxEl.disabled = isLivestock;
+    minEl.required = !isLivestock;
+    maxEl.required = !isLivestock;
+    document.getElementById('lmMinLbl').textContent = 'Minimum Order Quantity (' + unit + ') *';
+    document.getElementById('lmMaxLbl').textContent = 'Maximum Order Quantity (' + unit + ') *';
     maxEl.min = minV;
     maxEl.max = total;
     minEl.max = total;
@@ -355,7 +386,7 @@
         box.textContent = 'Livestock Calculated Price: ' + weight + ' kg × ₱' + price.toLocaleString('en-PH') + '/kg = ₱' + perHead.toLocaleString('en-PH') + ' per head (Total batch for ' + totalQty + ' head: ₱' + batchTotal.toLocaleString('en-PH') + ')';
       }
     } else if (method === 'per_egg') {
-      box.textContent = 'Eggs Auto-Calculation: Total = Number of eggs ordered × ₱' + price.toLocaleString('en-PH') + '/egg (no weight required)';
+      box.textContent = 'Eggs are sold by the tray: ' + <?= eggs_per_tray() ?> + ' eggs × ₱' + price.toLocaleString('en-PH') + '/egg = ₱' + (price * <?= eggs_per_tray() ?>).toLocaleString('en-PH') + ' per tray.';
     } else if (method === 'per_sack') {
       box.textContent = 'Agricultural Auto-Calculation: Total = Sacks ordered × ₱' + price.toLocaleString('en-PH') + '/sack';
     } else {
@@ -367,19 +398,23 @@
   function openAddListingModal() {
     document.getElementById('lmTitle').textContent = 'Add New Product Listing';
     document.getElementById('lmId').value = '0';
-    if (document.getElementById('lmBrgyPrice')) document.getElementById('lmBrgyPrice').value = '0';
-    document.getElementById('lmName').value = '';
-    document.getElementById('lmEng').value = '';
-    var priceEl = document.getElementById('lmUnitPrice');
-    priceEl.value = '';
-    priceEl.readOnly = false;
-    priceEl.style.background = '';
+    document.querySelectorAll('#lmBrgyPrice option[data-archived-price]').forEach(function (option) {
+      option.remove();
+    });
+    EXISTING_LISTING_PRICE_RULE = null;
+    document.getElementById('lmBrgyPrice').value = '';
+    applyBarangayPrice('');
     document.getElementById('lmWeight').value = '';
     document.getElementById('lmTotal').value = '100';
     document.getElementById('lmMin').value = '5';
     document.getElementById('lmMax').value = '100';
     document.getElementById('lmStart').value = '<?= date('Y-m-d') ?>';
     document.getElementById('lmEnd').value = '<?= date('Y-m-d', strtotime('+14 days')) ?>';
+    document.getElementById('lmPhotos').value = '';
+    document.getElementById('lmPhotos').required = true;
+    document.getElementById('lmPhotoPreview').innerHTML = '';
+    EXISTING_PRODUCT_PHOTOS = [];
+    document.getElementById('lmPhotoHint').textContent = 'Upload at least one clear photo of the product. Existing photos are kept when editing without selecting new ones.';
     onPricingMethodChange();
     updateOrderLimitsHint();
     openModal('listingModal');
@@ -388,15 +423,28 @@
   function openEditListingModal(item) {
     document.getElementById('lmTitle').textContent = 'Edit Listing — ' + item.product_name;
     document.getElementById('lmId').value = item.id;
-    if (document.getElementById('lmBrgyPrice')) document.getElementById('lmBrgyPrice').value = item.barangay_price_id || '0';
-    document.getElementById('lmCategory').value = item.category_id;
-    document.getElementById('lmMethod').value = item.pricing_method;
-    document.getElementById('lmName').value = item.product_name;
-    document.getElementById('lmEng').value = item.english_name || '';
-    var priceEl = document.getElementById('lmUnitPrice');
-    priceEl.value = item.unit_price;
-    priceEl.readOnly = Boolean(item.barangay_price_id);
-    priceEl.style.background = item.barangay_price_id ? 'var(--cream)' : '';
+    var priceSelect = document.getElementById('lmBrgyPrice');
+    priceSelect.querySelectorAll('option[data-archived-price]').forEach(function (option) {
+      option.remove();
+    });
+    var priceId = String(item.barangay_price_id || '');
+    EXISTING_LISTING_PRICE_RULE = priceId ? {
+      id: item.barangay_price_id,
+      category_id: item.category_id,
+      pricing_method: item.pricing_method,
+      product_name: item.product_name,
+      unit_price: item.pricing_method === 'per_egg' ? item.unit_price / <?= eggs_per_tray() ?> : item.unit_price,
+      unit_label: item.unit_label
+    } : null;
+    if (priceId && !BRGY_PRICES.some(function (price) { return String(price.id) === priceId; })) {
+      var archivedOption = document.createElement('option');
+      archivedOption.value = priceId;
+      archivedOption.textContent = item.product_name + ' — Existing barangay rate';
+      archivedOption.setAttribute('data-archived-price', 'true');
+      priceSelect.appendChild(archivedOption);
+    }
+    priceSelect.value = priceId;
+    applyBarangayPrice(priceId);
     document.getElementById('lmWeight').value = item.livestock_weight_kg || '';
     document.getElementById('lmTotal').value = item.total_qty;
     document.getElementById('lmMin').value = item.min_order_qty;
@@ -404,11 +452,50 @@
     document.getElementById('lmStart').value = item.selling_start_date;
     document.getElementById('lmEnd').value = item.selling_end_date;
     document.getElementById('lmPickup').value = item.pickup_address;
-    document.getElementById('lmPhoto').value = item.photo_url || '';
+    document.getElementById('lmPhotos').value = '';
+    document.getElementById('lmPhotos').required = false;
+    EXISTING_PRODUCT_PHOTOS = item.photo_urls || [];
+    renderPhotoPreviews(EXISTING_PRODUCT_PHOTOS);
     document.getElementById('lmDetails').value = item.details || '';
     onPricingMethodChange();
     updateOrderLimitsHint();
     openModal('listingModal');
+  }
+
+  function renderPhotoPreviews(urls) {
+    var container = document.getElementById('lmPhotoPreview');
+    container.innerHTML = '';
+    urls.slice(0, 3).forEach(function (url) {
+      var image = document.createElement('img');
+      image.src = url;
+      image.alt = 'Product photo preview';
+      image.style.cssText = 'width:64px;height:64px;object-fit:cover;border-radius:6px;border:1px solid var(--border)';
+      container.appendChild(image);
+    });
+  }
+
+  function previewProductPhotos(input) {
+    var files = Array.from(input.files || []);
+    input.setCustomValidity(files.length > 3 ? 'Choose no more than 3 product photos.' : '');
+    if (files.length > 3) {
+      input.reportValidity();
+      return;
+    }
+    var urls = [];
+    var pending = files.length;
+    if (!pending) {
+      renderPhotoPreviews(EXISTING_PRODUCT_PHOTOS);
+      return;
+    }
+    files.forEach(function (file, index) {
+      var reader = new FileReader();
+      reader.onload = function () {
+        urls[index] = reader.result;
+        pending -= 1;
+        if (!pending) renderPhotoPreviews(urls);
+      };
+      reader.readAsDataURL(file);
+    });
   }
 
   function exportListingsPDF() {

@@ -23,12 +23,14 @@ $navItems = match ($roleCode) {
         ['key' => 'farmers',   'label' => 'My Farmers',     'url' => site_url('ag-worker'),         'icon' => '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/>'],
         ['key' => 'pricing',   'label' => 'Barangay Pricing','url' => site_url('ag-worker/pricing'),'icon' => '<path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>'],
         ['key' => 'orders',    'label' => 'Pickup Monitor', 'url' => site_url('ag-worker/orders'),  'icon' => '<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>'],
+        ['key' => 'account',   'label' => 'Profile',        'url' => site_url('ag-worker/account'), 'icon' => '<circle cx="12" cy="7" r="4"/><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>'],
     ],
     'lgu_admin' => [
         ['key' => 'dashboard', 'label' => 'Surveillance',   'url' => site_url('admin'),             'icon' => '<path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>'],
         ['key' => 'accounts',  'label' => 'Accounts',       'url' => site_url('admin/accounts'),    'icon' => '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/>'],
         ['key' => 'graphs',    'label' => 'Graphs',         'url' => site_url('admin/graphs'),      'icon' => '<path d="M18 20V10M12 20V4M6 20v-6"/>'],
         ['key' => 'orders',    'label' => 'Distribution',   'url' => site_url('admin/orders'),      'icon' => '<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>'],
+        ['key' => 'account',   'label' => 'Profile',        'url' => site_url('admin/account'),     'icon' => '<circle cx="12" cy="7" r="4"/><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>'],
     ],
     default => [],
 };
@@ -49,7 +51,12 @@ $brandBg = match ($roleCode) {
 };
 
 $homeUrl = site_url(role_home_path($roleCode));
-$profileUrl = in_array($roleCode, ['supplier', 'farmer'], true) ? site_url($roleCode . '/account') : $homeUrl;
+$profileUrl = match ($roleCode) {
+    'supplier', 'farmer' => site_url($roleCode . '/account'),
+    'ag_worker'           => site_url('ag-worker/account'),
+    'lgu_admin'           => site_url('admin/account'),
+    default               => $homeUrl,
+};
 ?>
 <!doctype html>
 <html lang="en">

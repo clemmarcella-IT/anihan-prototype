@@ -2,7 +2,7 @@
   <div class="portal-hero hero-admin">
     <div class="hero-badge">Municipal Account Administration</div>
     <h1>Manage All Municipal Accounts</h1>
-    <p>Approve low-tech farmers registered by Agri-Workers, manage Supplier and Agri-Worker credentials, and provision verified accounts.</p>
+    <p>View and manage accounts across all barangays. Approve low-tech farmers registered by Agri-Workers, manage Supplier and Agri-Worker credentials, and provision verified accounts.</p>
     <div class="quick-actions">
       <button type="button" class="btn" style="background:#f0c060;color:#222;font-weight:800" onclick="openProvisionModal()">+ Provision New Account</button>
       <button type="button" class="btn-pdf" onclick="exportAccountsPDF()">&#128196; Export PDF</button>

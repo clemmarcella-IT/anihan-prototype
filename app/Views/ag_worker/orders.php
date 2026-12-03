@@ -1,8 +1,8 @@
 <div class="page-wrap">
   <div class="portal-hero hero-agworker">
     <div class="hero-badge">Agri-Worker Distribution Monitor</div>
-    <h1>Pickup Monitor &bull; My Registered Farmers</h1>
-    <p>Tracking Supplier Pickup orders exclusively for farmers you registered and assist.</p>
+    <h1>Pickup Monitor &bull; <?= esc($user['barangay_name']) ?></h1>
+    <p>Tracking Supplier Pickup orders for low-literacy farmers in your assigned barangay.</p>
   </div>
 
   <?php
@@ -12,7 +12,7 @@
   ?>
 
   <div class="stat-grid">
-    <div class="stat-card"><div class="stat-label">Assisted Orders</div><div class="stat-value"><?= count($allMyOrders) ?></div></div>
+    <div class="stat-card"><div class="stat-label">Barangay Orders</div><div class="stat-value"><?= count($allMyOrders) ?></div></div>
     <div class="stat-card"><div class="stat-label">Active Pickups</div><div class="stat-value" style="color:var(--green)"><?= $activeCount ?></div></div>
     <div class="stat-card"><div class="stat-label">Completed</div><div class="stat-value"><?= $completedCount ?></div></div>
     <div class="stat-card"><div class="stat-label">Farmer Earnings</div><div class="stat-value" style="font-size:21px;color:var(--green)"><?= format_php($totalVal) ?></div></div>
@@ -35,7 +35,7 @@
 
   <div class="panel">
     <div class="panel-head">
-      <h2>Assisted Farmers' Pickup Orders (<?= count($orders) ?>)</h2>
+      <h2>Assigned Barangay Pickup Orders (<?= count($orders) ?>)</h2>
       <span class="badge badge-pickup">Supplier Pickup Only</span>
     </div>
     <div class="panel-body" style="padding:0">
@@ -53,7 +53,7 @@
           </thead>
           <tbody>
             <?php if (empty($orders)): ?>
-              <tr><td colspan="6" style="text-align:center;padding:32px;color:var(--muted)">No orders found for your registered farmers.</td></tr>
+              <tr><td colspan="6" style="text-align:center;padding:32px;color:var(--muted)">No orders found for low-literacy farmers in your assigned barangay.</td></tr>
             <?php else: ?>
               <?php foreach ($orders as $o): ?>
                 <tr>

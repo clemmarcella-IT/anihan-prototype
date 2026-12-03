@@ -24,6 +24,27 @@ class UserModel extends Model
         return $row ? $this->hydrateUserRow($row) : null;
     }
 
+    public function isEmailAvailable(string $email, int $exceptUserId): bool
+    {
+        return $this->where('email', $email)
+            ->where('id !=', $exceptUserId)
+            ->countAllResults() === 0;
+    }
+
+    public function getRegisteringAgWorker(int $farmerId): ?array
+    {
+        $worker = $this->db->table('users farmer')
+            ->select('worker.full_name, worker.mobile_number, worker.avatar_url')
+            ->join('users worker', 'worker.id = farmer.registered_by_user_id')
+            ->join('roles worker_role', 'worker_role.id = worker.role_id')
+            ->where('farmer.id', $farmerId)
+            ->where('worker_role.code', 'ag_worker')
+            ->get()
+            ->getRowArray();
+
+        return $worker ?: null;
+    }
+
     public function findForLogin(string $identifier, ?string $roleCode = null): ?array
     {
         $builder = $this->baseUserQuery();
@@ -56,6 +77,9 @@ class UserModel extends Model
         }
         if (! empty($filters['registered_by_user_id'])) {
             $builder->where('u.registered_by_user_id', (int) $filters['registered_by_user_id']);
+        }
+        if (array_key_exists('barangay_id', $filters)) {
+            $builder->where('u.barangay_id', (int) $filters['barangay_id']);
         }
         if (! empty($filters['q'])) {
             $q = trim($filters['q']);
