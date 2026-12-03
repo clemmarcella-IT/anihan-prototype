@@ -51,8 +51,8 @@
   <div class="panel">
     <div class="panel-head">
       <div>
-        <h2>Assisted Farmers Registry (<?= count($farmers) ?>)</h2>
-        <small style="color:var(--muted)">Accounts created by you for farmers with low literacy levels</small>
+        <h2>My Low-Literacy Farmers Registry (<?= count($farmers) ?>)</h2>
+        <small style="color:var(--muted)">Restricted strictly to low-literacy farmer accounts created by you (non-tech assisted access only)</small>
       </div>
       <button type="button" class="btn-pdf" onclick="exportFarmersPDF()">&#128196; Export PDF</button>
     </div>

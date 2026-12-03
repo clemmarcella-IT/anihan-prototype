@@ -76,15 +76,25 @@ class FarmerController extends BaseController
         $productName = trim((string) $this->request->getPost('product_name'));
         $englishName = trim((string) $this->request->getPost('english_name'));
         $pricingMethod = trim((string) $this->request->getPost('pricing_method'));
-        $totalQty = max(1, (int) $this->request->getPost('total_qty'));
-        $minOrderQty = max(1, (int) $this->request->getPost('min_order_qty'));
-        $maxOrderQty = max($minOrderQty, (int) $this->request->getPost('max_order_qty'));
+        $totalQty = (int) $this->request->getPost('total_qty');
+        $minOrderQty = (int) $this->request->getPost('min_order_qty');
+        $maxOrderQty = (int) $this->request->getPost('max_order_qty');
         $startDate = trim((string) $this->request->getPost('selling_start_date'));
         $endDate = trim((string) $this->request->getPost('selling_end_date'));
         $pickupAddress = trim((string) $this->request->getPost('pickup_address'));
         $photoUrl = trim((string) $this->request->getPost('photo_url'));
         $details = trim((string) $this->request->getPost('details'));
         $livestockWeight = $this->request->getPost('livestock_weight_kg');
+
+        if ($totalQty < 1 || $minOrderQty < 1) {
+            return redirect()->back()->with('error', 'Total quantity and minimum order quantity must be at least 1.');
+        }
+        if ($maxOrderQty < $minOrderQty) {
+            return redirect()->back()->with('error', 'Maximum order quantity must be greater than or equal to the minimum order quantity.');
+        }
+        if ($maxOrderQty > $totalQty) {
+            return redirect()->back()->with('error', 'Maximum order quantity cannot exceed the total available quantity.');
+        }
 
         if ($startDate === '' || $endDate === '' || $endDate < $startDate) {
             return redirect()->back()->with('error', 'Selling end date must be on or after the selling start date.');
@@ -104,9 +114,6 @@ class FarmerController extends BaseController
                 if ($englishName === '' && ! empty($bp['english_name'])) {
                     $englishName = $bp['english_name'];
                 }
-                if ($pricingMethod === 'per_kg_liveweight' && empty($livestockWeight)) {
-                    $livestockWeight = $bp['default_weight_kg'];
-                }
             }
         }
 
@@ -121,9 +128,13 @@ class FarmerController extends BaseController
             default             => 'kg',
         };
 
-        $weightVal = ($pricingMethod === 'per_kg_liveweight')
-            ? max(0.1, (float) ($livestockWeight ?: 1))
-            : null;
+        $weightVal = null;
+        if ($pricingMethod === 'per_kg_liveweight') {
+            $weightVal = (float) ($livestockWeight ?? 0);
+            if ($weightVal <= 0) {
+                return redirect()->back()->with('error', 'Please enter the livestock weight in kilograms (kg).');
+            }
+        }
 
         if ($photoUrl === '') {
             $photoUrl = match ($pricingMethod) {
@@ -148,7 +159,7 @@ class FarmerController extends BaseController
             'livestock_weight_kg' => $weightVal,
             'total_qty'           => $totalQty,
             'min_order_qty'       => $minOrderQty,
-            'max_order_qty'       => min($maxOrderQty, $totalQty),
+            'max_order_qty'       => $maxOrderQty,
             'selling_start_date'  => $startDate,
             'selling_end_date'    => $endDate,
             'pickup_address'      => $pickupAddress ?: ($user['full_address'] ?? 'Farm Gate Pickup'),

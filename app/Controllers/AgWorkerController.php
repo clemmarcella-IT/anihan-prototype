@@ -22,11 +22,13 @@ class AgWorkerController extends BaseController
 
         $allMyFarmers = $userModel->getAllAccounts([
             'role_code'             => 'farmer',
+            'low_tech'              => true,
             'registered_by_user_id' => (int) $user['id'],
         ]);
 
         $filteredFarmers = $userModel->getAllAccounts(array_filter([
             'role_code'             => 'farmer',
+            'low_tech'              => true,
             'registered_by_user_id' => (int) $user['id'],
             'status'                => $statusFilter !== 'all' ? $statusFilter : null,
             'q'                     => $q !== '' ? $q : null,
@@ -122,6 +124,9 @@ class AgWorkerController extends BaseController
         if (! $farmer || $farmer['role_code'] !== 'farmer') {
             return redirect()->back()->with('error', 'Farmer account not found.');
         }
+        if ((int) ($farmer['registered_by_user_id'] ?? 0) !== (int) $worker['id'] || (int) ($farmer['is_low_tech'] ?? 0) !== 1) {
+            return redirect()->back()->with('error', 'Access denied: You can only access low-literacy farmer accounts that you created.');
+        }
         if ($farmer['status'] !== 'active') {
             return redirect()->back()->with('error', 'Only Active (LGU-approved) farmers can be assisted for product listings.');
         }
@@ -167,10 +172,8 @@ class AgWorkerController extends BaseController
         $barangayId = (int) $this->request->getPost('barangay_id');
         $categoryId = (int) $this->request->getPost('category_id');
         $productName = trim((string) $this->request->getPost('product_name'));
-        $englishName = trim((string) $this->request->getPost('english_name'));
         $pricingMethod = trim((string) $this->request->getPost('pricing_method'));
         $unitPrice = (float) $this->request->getPost('unit_price');
-        $defaultWeightKg = $this->request->getPost('default_weight_kg');
         $effectiveDate = trim((string) $this->request->getPost('effective_date')) ?: date('Y-m-d');
 
         if ($barangayId <= 0 || $categoryId <= 0 || $productName === '' || $unitPrice <= 0) {
@@ -188,15 +191,14 @@ class AgWorkerController extends BaseController
             default             => 'kg',
         };
 
-        $weightVal = ($pricingMethod === 'per_kg_liveweight')
-            ? max(0.1, (float) ($defaultWeightKg ?: 1))
-            : null;
+        // For livestock, Agri-Worker sets the per-kilo price only; Farmer sets livestock weight (kg) per listing.
+        $weightVal = null;
 
         $data = [
             'barangay_id'       => $barangayId,
             'category_id'       => $categoryId,
             'product_name'      => $productName,
-            'english_name'      => $englishName ?: null,
+            'english_name'      => null,
             'pricing_method'    => $pricingMethod,
             'unit_label'        => $unitLabel,
             'unit_price'        => $unitPrice,

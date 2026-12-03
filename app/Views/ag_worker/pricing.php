@@ -2,7 +2,7 @@
   <div class="portal-hero hero-agworker">
     <div class="hero-badge">Agri-Worker Pricing Authority</div>
     <h1>Barangay-Based Product Pricing</h1>
-    <p>Set regulated product prices per barangay. Agricultural products use price per kg or sack; livestock uses liveweight (kg) &times; price/kg; eggs use price per egg without weight measurement.</p>
+    <p>Set regulated product prices per barangay. Agricultural products use price per kg or sack; for livestock, set the per-kilo price (farmers enter the livestock weight in kg); eggs use price per egg without weight measurement.</p>
     <div class="quick-actions">
       <button type="button" class="btn" style="background:#f0c060;color:#222;font-weight:800" onclick="openNewPriceModal()">+ Set Barangay Product Price</button>
       <a href="<?= site_url('ag-worker') ?>" class="btn">&larr; My Farmers</a>
@@ -41,7 +41,7 @@
               <th>Barangay</th>
               <th>Product &amp; Type</th>
               <th>Pricing Method</th>
-              <th>Set Price / Weight</th>
+              <th>Barangay Rate</th>
               <th>Effective Date</th>
               <th>Actions</th>
             </tr>
@@ -62,7 +62,7 @@
                     <div>
                       <strong><?= esc($p['product_name']) ?></strong>
                       <span class="cat-tag cat-<?= esc($p['product_type']) ?>" style="margin-left:4px"><?= esc(ucfirst($p['product_type'])) ?></span>
-                      <small style="display:block;color:var(--muted);font-size:11px"><?= esc($p['english_name'] ?? $p['category_name']) ?></small>
+                      <small style="display:block;color:var(--muted);font-size:11px"><?= esc($p['category_name']) ?></small>
                     </div>
                   </td>
                   <td data-label="Method"><?= esc(pricing_method_label($p['pricing_method'])) ?></td>
@@ -70,7 +70,7 @@
                     <?php if ($p['pricing_method'] === 'per_kg_liveweight'): ?>
                       <strong style="color:var(--green)"><?= format_php((float) $p['unit_price']) ?> / kg</strong>
                       <small style="display:block;color:var(--ink2);font-size:11px">
-                        Weight: <?= number_format((float) $p['default_weight_kg'], 1) ?> kg &rarr; <?= format_php((float) $p['unit_price'] * (float) $p['default_weight_kg']) ?>/head
+                        Farmer sets livestock weight (kg) per listing
                       </small>
                     <?php else: ?>
                       <strong style="color:var(--green)"><?= format_php((float) $p['unit_price']) ?> / <?= esc($p['unit_label']) ?></strong>
@@ -132,32 +132,20 @@
             <select name="pricing_method" id="pmMethod" required onchange="updatePricingFormFields()">
               <option value="per_kg">Agricultural Product (Per kg)</option>
               <option value="per_sack">Agricultural Product (Per sack)</option>
-              <option value="per_kg_liveweight">Livestock (Weight kg &times; Price/kg)</option>
+              <option value="per_kg_liveweight">Livestock (Price per kg — Farmer enters weight)</option>
               <option value="per_egg">Eggs (Per egg — no weight)</option>
             </select>
           </div>
         </div>
 
-        <div class="form-row">
-          <div class="form-group">
-            <label for="pmName">Product Name *</label>
-            <input type="text" name="product_name" id="pmName" required placeholder="e.g. Kamatis (Diamante Max)">
-          </div>
-          <div class="form-group">
-            <label for="pmEng">English Name</label>
-            <input type="text" name="english_name" id="pmEng" placeholder="e.g. Tomatoes">
-          </div>
+        <div class="form-group">
+          <label for="pmName">Product Name *</label>
+          <input type="text" name="product_name" id="pmName" required placeholder="e.g. Kamatis (Diamante Max)">
         </div>
 
-        <div class="form-row">
-          <div class="form-group">
-            <label for="pmPrice" id="pmPriceLbl">Price (PHP) *</label>
-            <input type="number" step="0.01" min="0.5" name="unit_price" id="pmPrice" required oninput="updatePricingPreview()">
-          </div>
-          <div class="form-group hidden" id="pmWeightWrap">
-            <label for="pmWeight">Livestock Weight (kg) *</label>
-            <input type="number" step="0.1" min="1" name="default_weight_kg" id="pmWeight" placeholder="e.g. 380" oninput="updatePricingPreview()">
-          </div>
+        <div class="form-group">
+          <label for="pmPrice" id="pmPriceLbl">Price (PHP) *</label>
+          <input type="number" step="0.01" min="0.5" name="unit_price" id="pmPrice" required oninput="updatePricingPreview()">
         </div>
 
         <div id="pmPreview" style="background:var(--green-soft);border:1px solid #b3d9be;border-radius:8px;padding:10px 14px;font-size:12px;color:var(--green);font-weight:700;margin-bottom:14px">
@@ -189,21 +177,16 @@
 
   function updatePricingFormFields() {
     var method = document.getElementById('pmMethod').value;
-    var wWrap = document.getElementById('pmWeightWrap');
-    var wInp = document.getElementById('pmWeight');
     var lbl = document.getElementById('pmPriceLbl');
 
     if (method === 'per_kg_liveweight') {
-      wWrap.classList.remove('hidden');
-      wInp.required = true;
       lbl.textContent = 'Price per Kilogram Liveweight (PHP/kg) *';
+    } else if (method === 'per_sack') {
+      lbl.textContent = 'Price per Sack (PHP/sack) *';
+    } else if (method === 'per_egg') {
+      lbl.textContent = 'Price per Egg (PHP/egg) *';
     } else {
-      wWrap.classList.add('hidden');
-      wInp.required = false;
-      wInp.value = '';
-      if (method === 'per_sack') lbl.textContent = 'Price per Sack (PHP/sack) *';
-      else if (method === 'per_egg') lbl.textContent = 'Price per Egg (PHP/egg) *';
-      else lbl.textContent = 'Price per Kilogram (PHP/kg) *';
+      lbl.textContent = 'Price per Kilogram (PHP/kg) *';
     }
     updatePricingPreview();
   }
@@ -211,11 +194,10 @@
   function updatePricingPreview() {
     var method = document.getElementById('pmMethod').value;
     var price = parseFloat(document.getElementById('pmPrice').value) || 0;
-    var weight = parseFloat(document.getElementById('pmWeight').value) || 0;
     var el = document.getElementById('pmPreview');
 
     if (method === 'per_kg_liveweight') {
-      el.textContent = 'Livestock Total per Head = ' + weight + ' kg × ₱' + price.toLocaleString('en-PH') + '/kg = ₱' + (weight * price).toLocaleString('en-PH');
+      el.textContent = 'Livestock Per-Kilo Rate: ₱' + price.toLocaleString('en-PH') + '/kg (Farmer sets livestock weight in kg, and system calculates total price)';
     } else if (method === 'per_egg') {
       el.textContent = 'Eggs Rate: ₱' + price.toLocaleString('en-PH') + ' per egg (weight not required)';
     } else if (method === 'per_sack') {
@@ -229,9 +211,7 @@
     document.getElementById('pmTitle').textContent = 'Set Barangay Product Price';
     document.getElementById('pmId').value = '0';
     document.getElementById('pmName').value = '';
-    document.getElementById('pmEng').value = '';
     document.getElementById('pmPrice').value = '';
-    document.getElementById('pmWeight').value = '';
     document.getElementById('pmDate').value = '<?= date('Y-m-d') ?>';
     updatePricingFormFields();
     openModal('priceModal');
@@ -244,9 +224,7 @@
     document.getElementById('pmCategory').value = p.category_id;
     document.getElementById('pmMethod').value = p.pricing_method;
     document.getElementById('pmName').value = p.product_name;
-    document.getElementById('pmEng').value = p.english_name || '';
     document.getElementById('pmPrice').value = p.unit_price;
-    document.getElementById('pmWeight').value = p.default_weight_kg || '';
     document.getElementById('pmDate').value = p.effective_date;
     updatePricingFormFields();
     openModal('priceModal');

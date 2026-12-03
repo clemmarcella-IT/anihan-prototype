@@ -439,10 +439,10 @@ INSERT INTO `product_categories` (`id`, `product_type`, `name`, `default_pricing
 INSERT INTO `barangay_product_prices` (`id`, `barangay_id`, `category_id`, `product_name`, `english_name`, `pricing_method`, `unit_label`, `unit_price`, `default_weight_kg`, `set_by_worker_id`, `effective_date`, `is_active`) VALUES
 (1,  1,  1, 'Kamatis (Diamante Max)',    'Tomatoes',             'per_kg',            'kg',   42.00,   NULL,  2, '2026-12-01', 1),
 (2,  1,  2, 'Palay (NSIC Rc222)',        'Paddy Rice',           'per_sack',          'sack', 1150.00, NULL,  2, '2026-12-01', 1),
-(3,  1,  4, 'Batangas Brahman Cattle',   'Fattened Cattle',      'per_kg_liveweight', 'head', 115.00,  380.00, 2, '2026-12-01', 1),
-(4,  1,  5, 'Native Pig (Live)',         'Swine / Baboy',        'per_kg_liveweight', 'head', 110.00,  80.00,  2, '2026-12-01', 1),
+(3,  1,  4, 'Batangas Brahman Cattle',   'Fattened Cattle',      'per_kg_liveweight', 'head', 115.00,  NULL,  2, '2026-12-01', 1),
+(4,  1,  5, 'Native Pig (Live)',         'Swine / Baboy',        'per_kg_liveweight', 'head', 110.00,  NULL,  2, '2026-12-01', 1),
 (5,  1,  8, 'Itlog ng Manok (Native)',   'Native Chicken Eggs',  'per_egg',           'egg',  8.00,    NULL,  2, '2026-12-01', 1),
-(6,  4,  6, 'Kambing (Native Goat)',     'Live Goat',            'per_kg_liveweight', 'head', 185.00,  35.00,  2, '2026-12-01', 1),
+(6,  4,  6, 'Kambing (Native Goat)',     'Live Goat',            'per_kg_liveweight', 'head', 185.00,  NULL,  2, '2026-12-01', 1),
 (7,  9,  8, 'Itlog ng Manok (Free Range)','Free-Range Chicken Eggs','per_egg',        'egg',  7.50,    NULL,  2, '2026-12-01', 1),
 (8,  12, 1, 'Kalabasa (Squash)',         'Pumpkin / Squash',     'per_kg',            'kg',   28.00,   NULL,  2, '2026-12-01', 1),
 (9,  15, 1, 'Sibuyas Tagalog',           'Native Red Onions',    'per_sack',          'sack', 2800.00, NULL,  2, '2026-12-01', 1),

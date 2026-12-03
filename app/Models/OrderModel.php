@@ -43,7 +43,8 @@ class OrderModel extends Model
     public function getOrdersForAgWorker(int $workerId, string $statusFilter = 'all', string $q = ''): array
     {
         $builder = $this->baseOrderQuery()
-            ->where('f.registered_by_user_id', $workerId);
+            ->where('f.registered_by_user_id', $workerId)
+            ->where('f.is_low_tech', 1);
 
         $this->applyStatusFilter($builder, $statusFilter);
         $this->applySearch($builder, $q);
