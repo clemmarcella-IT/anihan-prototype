@@ -51,7 +51,7 @@
   <div class="panel">
     <div class="panel-head">
       <div>
-        <h2>Low-Literacy Farmers in <?= esc($user['barangay_name']) ?> (<?= count($farmers) ?>)</h2>
+        <h2>Low-Literacy Farmers in <?= esc($user['barangay_name']) ?> (<span data-live-search-count><?= count($farmers) ?></span>)</h2>
         <small style="color:var(--muted)">Only low-literacy farmer accounts assigned to your barangay are shown.</small>
       </div>
       <button type="button" class="btn-pdf" onclick="exportFarmersPDF()">&#128196; Export PDF</button>

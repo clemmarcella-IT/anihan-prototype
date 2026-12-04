@@ -74,6 +74,14 @@ function startLiveClock() {
   setInterval(tick, 1000);
 }
 
+function getSearchableText(element) {
+  var clone = element.cloneNode(true);
+  clone.querySelectorAll('button, form, input, select, textarea').forEach(function (control) {
+    control.remove();
+  });
+  return clone.textContent.toLocaleLowerCase();
+}
+
 function initTablePagination() {
   document.querySelectorAll('.data-table').forEach(function (table, index) {
     var tbody = table.tBodies[0];
@@ -82,7 +90,15 @@ function initTablePagination() {
     var rows = Array.prototype.filter.call(tbody.rows, function (row) {
       return !row.querySelector('td[colspan]');
     });
-    if (!rows.length) return;
+    var filteredRows = rows.slice();
+    var rowSearchText = new WeakMap();
+    rows.forEach(function (row) {
+      rowSearchText.set(row, getSearchableText(row));
+    });
+    if (!rows.length) {
+      table.filterByText = function () { return 0; };
+      return;
+    }
 
     var pageSize = 5;
     var currentPage = 1;
@@ -109,6 +125,17 @@ function initTablePagination() {
 
     var nav = document.createElement('div');
     nav.className = 'table-page-nav';
+
+    var noResultsRow = document.createElement('tr');
+    noResultsRow.className = 'table-search-empty';
+    noResultsRow.hidden = true;
+    var noResultsCell = document.createElement('td');
+    noResultsCell.colSpan = table.tHead && table.tHead.rows.length
+      ? table.tHead.rows[0].cells.length
+      : 1;
+    noResultsCell.textContent = 'No matching results.';
+    noResultsRow.appendChild(noResultsCell);
+    tbody.appendChild(noResultsRow);
 
     var previousButton = document.createElement('button');
     previousButton.type = 'button';
@@ -137,19 +164,41 @@ function initTablePagination() {
     }
 
     function renderPage() {
-      var pageCount = Math.max(1, Math.ceil(rows.length / pageSize));
+      var pageCount = Math.max(1, Math.ceil(filteredRows.length / pageSize));
       currentPage = Math.min(currentPage, pageCount);
       var firstRow = (currentPage - 1) * pageSize;
-      var lastRow = Math.min(firstRow + pageSize, rows.length);
+      var lastRow = Math.min(firstRow + pageSize, filteredRows.length);
 
-      rows.forEach(function (row, rowIndex) {
+      rows.forEach(function (row) {
+        row.hidden = true;
+      });
+
+      if (!filteredRows.length) {
+        noResultsRow.hidden = false;
+        summary.textContent = 'No matching results';
+        previousButton.disabled = true;
+        nextButton.disabled = true;
+        return;
+      }
+
+      noResultsRow.hidden = true;
+      filteredRows.forEach(function (row, rowIndex) {
         row.hidden = rowIndex < firstRow || rowIndex >= lastRow;
       });
 
-      summary.textContent = 'Showing ' + (firstRow + 1) + '–' + lastRow + ' of ' + rows.length;
+      summary.textContent = 'Showing ' + (firstRow + 1) + '–' + lastRow + ' of ' + filteredRows.length;
       previousButton.disabled = currentPage === 1;
       nextButton.disabled = currentPage === pageCount;
     }
+
+    table.filterByText = function (query) {
+      filteredRows = rows.filter(function (row) {
+        return !query || rowSearchText.get(row).includes(query);
+      });
+      currentPage = 1;
+      renderPage();
+      return filteredRows.length;
+    };
 
     sizeSelect.addEventListener('change', function () {
       pageSize = Number(sizeSelect.value);
@@ -163,7 +212,7 @@ function initTablePagination() {
       }
     });
     nextButton.addEventListener('click', function () {
-      if (currentPage < Math.ceil(rows.length / pageSize)) {
+      if (currentPage < Math.ceil(filteredRows.length / pageSize)) {
         currentPage += 1;
         renderPage();
       }
@@ -171,6 +220,82 @@ function initTablePagination() {
 
     renderPage();
   });
+}
+
+function initPortalSearchFilters() {
+  var input = document.querySelector('.filter-bar input[name="q"]');
+  if (!input || !input.form) return;
+
+  var form = input.form;
+  var initialQuery = (new URLSearchParams(window.location.search).get('q') || '').toLocaleLowerCase();
+  var grid = document.querySelector('.supplier-shop-grid');
+  var cards = grid
+    ? Array.prototype.filter.call(grid.children, function (child) {
+      return child.classList.contains('supplier-shop-card');
+    })
+    : [];
+  var cardSearchText = new WeakMap();
+  cards.forEach(function (card) {
+    cardSearchText.set(card, getSearchableText(card));
+  });
+  var table = grid ? null : document.querySelector('.data-table');
+  var countElement = document.querySelector('[data-live-search-count]');
+  var emptyMessage = null;
+  var resetSearchTimer = null;
+
+  if (grid) {
+    emptyMessage = document.createElement('p');
+    emptyMessage.className = 'live-search-empty';
+    emptyMessage.hidden = true;
+    emptyMessage.textContent = 'No listings match your search.';
+    grid.parentNode.insertBefore(emptyMessage, grid.nextSibling);
+  }
+
+  function submitSearchForm() {
+    if (typeof form.requestSubmit === 'function') {
+      form.requestSubmit();
+    } else {
+      form.submit();
+    }
+  }
+
+  function applySearch(event) {
+    var query = input.value.trim().toLocaleLowerCase();
+    if (initialQuery && !query) {
+      window.clearTimeout(resetSearchTimer);
+      resetSearchTimer = window.setTimeout(function () {
+        if (input.value.trim()) return;
+        submitSearchForm();
+      }, 300);
+      return;
+    }
+    window.clearTimeout(resetSearchTimer);
+
+    var isDeletion = event && event.inputType && event.inputType.indexOf('delete') === 0;
+    if (initialQuery && query && !isDeletion &&
+        !initialQuery.includes(query) && !query.includes(initialQuery)) {
+      resetSearchTimer = window.setTimeout(submitSearchForm, 900);
+    }
+
+    var matchCount = 0;
+    if (grid) {
+      cards.forEach(function (card) {
+        var matches = !query || cardSearchText.get(card).includes(query);
+        card.hidden = !matches;
+        if (matches) matchCount += 1;
+      });
+      emptyMessage.hidden = matchCount > 0;
+    } else if (table && typeof table.filterByText === 'function') {
+      matchCount = table.filterByText(query);
+    } else {
+      return;
+    }
+
+    if (countElement) countElement.textContent = String(matchCount);
+  }
+
+  input.addEventListener('input', applySearch);
+  applySearch();
 }
 
 function initAvatarPreviews() {
@@ -459,6 +584,7 @@ document.addEventListener('DOMContentLoaded', function () {
   });
 
   initTablePagination();
+  initPortalSearchFilters();
   initAvatarPreviews();
   startLiveClock();
   initLiveWeatherWidgets();

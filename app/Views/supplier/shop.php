@@ -40,7 +40,7 @@
   </form>
 
   <p style="font-size:13px;color:var(--muted);margin-bottom:14px">
-    Showing <strong><?= count($listings) ?></strong> active listing(s) within selling period &bull; Fulfillment: <strong>Supplier Pickup Only</strong>
+    Showing <strong data-live-search-count><?= count($listings) ?></strong> active listing(s) within selling period &bull; Fulfillment: <strong>Supplier Pickup Only</strong>
   </p>
 
   <?php if (empty($listings)): ?>
@@ -50,68 +50,52 @@
       <a href="<?= site_url('supplier/shop') ?>" class="btn btn-primary" style="margin-top:14px">Reset Filters</a>
     </div>
   <?php else: ?>
-    <div class="panel">
-      <div class="panel-body" style="padding:0">
-        <div class="table-wrap">
-          <table class="data-table mobile-cards-table">
-            <thead>
-              <tr>
-                <th>Product</th>
-                <th>Price</th>
-                <th>Stock &amp; Limits</th>
-                <th>Selling Period</th>
-                <th>Farmer &amp; Location</th>
-                <th>Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              <?php foreach ($listings as $item):
-                $maxCap = min((int) $item['max_order_qty'], (int) $item['available_qty']);
-                $canOrder = (int) $item['available_qty'] >= (int) $item['min_order_qty'];
-              ?>
-                <tr>
-                  <td data-label="Product">
-                    <div style="display:flex;align-items:center;gap:10px">
-                      <img src="<?= esc($item['photo_url']) ?>" alt="<?= esc($item['product_name']) ?>" class="order-thumb">
-                      <div>
-                        <strong><?= esc($item['product_name']) ?></strong>
-                        <small style="display:block;color:var(--muted);font-size:11px"><?= esc($item['english_name'] ?? $item['category_name']) ?> &bull; <?= esc(ucfirst($item['product_type'])) ?></small>
-                        <span style="font-size:11px"><?= render_stars_html((float) $item['rating_avg']) ?> <span style="color:var(--muted)">(<?= (int) $item['rating_count'] ?>)</span></span>
-                      </div>
-                    </div>
-                  </td>
-                  <td data-label="Price">
-                    <?php if ($item['pricing_method'] === 'per_kg_liveweight'): ?>
-                      <strong style="color:var(--green)"><?= format_php((float) $item['display_unit_price']) ?> / head</strong>
-                      <small style="display:block;color:var(--muted);font-size:11px"><?= number_format((float) $item['livestock_weight_kg'], 1) ?> kg &times; <?= format_php((float) $item['unit_price']) ?>/kg</small>
-                    <?php else: ?>
-                      <strong style="color:var(--green)"><?= format_php((float) $item['unit_price']) ?> / <?= esc($item['unit_label']) ?></strong>
-                    <?php endif; ?>
-                  </td>
-                  <td data-label="Stock & Limits">
-                    <strong><?= (int) $item['available_qty'] ?> / <?= (int) $item['total_qty'] ?> <?= esc($item['unit_label']) ?></strong>
-                    <?php if ($item['pricing_method'] !== 'per_kg_liveweight'): ?>
-                      <small style="display:block;color:var(--muted);font-size:11px">Min <?= (int) $item['min_order_qty'] ?> &bull; Max <?= (int) $item['max_order_qty'] ?> <?= esc($item['unit_label']) ?></small>
-                    <?php else: ?>
-                      <small style="display:block;color:var(--muted);font-size:11px">Order by head; up to available stock</small>
-                    <?php endif; ?>
-                    <div style="height:5px;background:var(--border);border-radius:3px;overflow:hidden;margin-top:5px">
-                      <div style="width:<?= (int) $item['stock_pct'] ?>%;height:100%;background:var(--green)"></div>
-                    </div>
-                  </td>
-                  <td data-label="Selling Period">
-                    <span class="badge badge-pickup">Supplier Pickup</span>
-                    <small style="display:block;margin-top:5px"><?= esc($item['selling_start_date']) ?> &ndash; <?= esc($item['selling_end_date']) ?></small>
-                  </td>
-                  <td data-label="Farmer & Location">
-                    <strong><?= esc($item['farmer_name']) ?></strong>
-                    <small style="display:block;color:var(--muted);font-size:11px"><?= esc($item['barangay_name']) ?>, <?= esc($item['municipality_name']) ?></small>
-                    <a href="tel:<?= esc($item['farmer_phone']) ?>" style="font-size:11px;color:var(--green);font-weight:700"><?= esc($item['farmer_phone']) ?></a>
-                  </td>
-                  <td data-label="Action">
-                    <?php if ($canOrder): ?>
-                      <button type="button" class="btn btn-primary btn-sm"
-                        onclick='openPickupOrderModal(<?= json_encode([
+    <div class="supplier-shop-grid">
+      <?php foreach ($listings as $item):
+        $maxCap = min((int) $item['max_order_qty'], (int) $item['available_qty']);
+        $canOrder = (int) $item['available_qty'] >= (int) $item['min_order_qty'];
+      ?>
+        <article class="supplier-shop-card">
+          <div class="supplier-shop-photo-wrap">
+            <img class="supplier-shop-photo" src="<?= esc($item['photo_url']) ?>" alt="<?= esc($item['product_name']) ?>"
+              data-photo-gallery="<?= esc(json_encode($item['photo_urls'] ?? [$item['photo_url']], JSON_HEX_APOS | JSON_HEX_QUOT), 'attr') ?>">
+            <?php if (count($item['photo_urls'] ?? []) > 1): ?>
+              <span class="supplier-photo-count">&#128247; <?= count($item['photo_urls']) ?> photos</span>
+            <?php endif; ?>
+          </div>
+          <div class="supplier-shop-card-body">
+            <div class="supplier-shop-card-meta">
+              <span class="cat-tag cat-<?= esc($item['product_type']) ?>"><?= esc(ucfirst($item['product_type'])) ?></span>
+              <span class="supplier-shop-rating"><?= render_stars_html((float) $item['rating_avg']) ?> <small>(<?= (int) $item['rating_count'] ?>)</small></span>
+            </div>
+            <h2 class="supplier-shop-name"><?= esc($item['product_name']) ?></h2>
+            <p class="supplier-shop-subtitle"><?= esc($item['english_name'] ?? $item['category_name']) ?></p>
+            <div class="supplier-shop-price">
+              <?php if ($item['pricing_method'] === 'per_kg_liveweight'): ?>
+                <?= format_php((float) $item['display_unit_price']) ?><span> / head</span>
+                <small><?= number_format((float) $item['livestock_weight_kg'], 1) ?> kg &times; <?= format_php((float) $item['unit_price']) ?>/kg</small>
+              <?php else: ?>
+                <?= format_php((float) $item['unit_price']) ?><span> / <?= esc($item['unit_label']) ?></span>
+              <?php endif; ?>
+            </div>
+            <div class="supplier-shop-stock">
+              <span><strong><?= (int) $item['available_qty'] ?></strong> available <?= esc($item['unit_label']) ?></span>
+              <?php if ($item['pricing_method'] !== 'per_kg_liveweight'): ?>
+                <small>Order <?= (int) $item['min_order_qty'] ?>–<?= (int) $item['max_order_qty'] ?> <?= esc($item['unit_label']) ?></small>
+              <?php else: ?>
+                <small>Order by head, up to available stock</small>
+              <?php endif; ?>
+            </div>
+            <div class="supplier-shop-location">
+              <strong><?= esc($item['farmer_name']) ?></strong>
+              <span><?= esc($item['barangay_name']) ?>, <?= esc($item['municipality_name']) ?></span>
+              <a href="tel:<?= esc($item['farmer_phone']) ?>"><?= esc($item['farmer_phone']) ?></a>
+            </div>
+            <div class="supplier-shop-card-footer">
+              <span class="badge badge-pickup">Supplier Pickup</span>
+              <?php if ($canOrder): ?>
+                <button type="button" class="btn btn-primary btn-sm"
+                  onclick='openPickupOrderModal(<?= json_encode([
                     "id"                  => (int) $item["id"],
                     "product_name"        => $item["product_name"],
                     "english_name"        => $item["english_name"] ?? "",
@@ -134,19 +118,16 @@
                     "photo_url"           => $item["photo_url"],
                     "photo_urls"          => $item["photo_urls"],
                     "details"             => $item["details"] ?? "",
-                ], JSON_HEX_APOS | JSON_HEX_QUOT) ?>)'>
-                        Order
-                      </button>
-                    <?php else: ?>
-                      <button type="button" class="btn btn-secondary btn-sm" disabled>Below Min</button>
-                    <?php endif; ?>
-                  </td>
-                </tr>
-              <?php endforeach; ?>
-            </tbody>
-          </table>
-        </div>
-      </div>
+                  ], JSON_HEX_APOS | JSON_HEX_QUOT) ?>)'>
+                  Order
+                </button>
+              <?php else: ?>
+                <button type="button" class="btn btn-secondary btn-sm" disabled>Below Min</button>
+              <?php endif; ?>
+            </div>
+          </div>
+        </article>
+      <?php endforeach; ?>
     </div>
   <?php endif; ?>
 </div>
@@ -163,7 +144,7 @@
       <input type="hidden" name="listing_id" id="omListingId">
 
       <div class="modal-body">
-        <img id="omPhoto" src="" alt="Product" style="width:100%;height:190px;object-fit:cover;border-radius:10px;margin-bottom:8px">
+        <img id="omPhoto" src="" alt="Product" class="order-modal-photo" style="width:100%;height:190px;object-fit:cover;border-radius:10px;margin-bottom:8px">
         <div id="omPhotoGallery" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"></div>
         <h3 id="omName" style="font-size:18px;font-weight:800"></h3>
         <p id="omSub" style="font-size:12px;color:var(--muted);margin-bottom:10px"></p>
@@ -217,6 +198,8 @@
     _activeListing = item;
     document.getElementById('omListingId').value = item.id;
     document.getElementById('omPhoto').src = item.photo_url;
+    document.getElementById('omPhoto').dataset.photoGallery = JSON.stringify(item.photo_urls || [item.photo_url]);
+    document.getElementById('omPhoto').dataset.photoIndex = '0';
     var gallery = document.getElementById('omPhotoGallery');
     gallery.innerHTML = '';
     (item.photo_urls || [item.photo_url]).forEach(function (url, index) {
@@ -224,8 +207,11 @@
       thumbnail.src = url;
       thumbnail.alt = 'Product photo ' + (index + 1);
       thumbnail.style.cssText = 'width:58px;height:58px;object-fit:cover;border-radius:6px;cursor:pointer;border:1px solid var(--border)';
+      thumbnail.dataset.photoGallery = JSON.stringify(item.photo_urls || [item.photo_url]);
+      thumbnail.dataset.photoIndex = index;
       thumbnail.addEventListener('click', function () {
         document.getElementById('omPhoto').src = url;
+        document.getElementById('omPhoto').dataset.photoIndex = index;
       });
       gallery.appendChild(thumbnail);
     });

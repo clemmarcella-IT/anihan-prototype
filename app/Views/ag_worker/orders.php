@@ -35,7 +35,7 @@
 
   <div class="panel">
     <div class="panel-head">
-      <h2>Assigned Barangay Pickup Orders (<?= count($orders) ?>)</h2>
+      <h2>Assigned Barangay Pickup Orders (<span data-live-search-count><?= count($orders) ?></span>)</h2>
       <span class="badge badge-pickup">Supplier Pickup Only</span>
     </div>
     <div class="panel-body" style="padding:0">

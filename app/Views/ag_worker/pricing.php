@@ -28,7 +28,7 @@
 
   <div class="panel">
     <div class="panel-head">
-      <h2>Barangay Price Schedule (<?= count($prices) ?>)</h2>
+      <h2>Barangay Price Schedule (<span data-live-search-count><?= count($prices) ?></span>)</h2>
       <small style="color:var(--muted)">Automatically applied to listings &amp; order totals</small>
     </div>
     <div class="panel-body" style="padding:0">

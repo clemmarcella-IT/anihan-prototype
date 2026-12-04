@@ -16,7 +16,7 @@
             $isActive = $activeOrder && (int) $activeOrder['id'] === (int) $o['id'];
           ?>
             <a href="<?= site_url('supplier/chat?order_id=' . $o['id']) ?>" class="chat-thread-item <?= $isActive ? 'active' : '' ?>">
-              <img class="chat-thread-av" src="<?= esc($o['photo_url']) ?>" alt="<?= esc($o['product_name']) ?>">
+              <img class="chat-thread-av" src="<?= esc($o['photo_url']) ?>" alt="<?= esc($o['product_name']) ?>" data-photo-gallery="<?= esc(json_encode($o['photo_urls'] ?? [$o['photo_url']], JSON_HEX_APOS | JSON_HEX_QUOT), 'attr') ?>">
               <div class="chat-thread-info">
                 <strong><?= esc($o['farmer_name']) ?></strong>
                 <small>#<?= esc($o['order_code']) ?> &bull; <?= esc($o['product_name']) ?></small>

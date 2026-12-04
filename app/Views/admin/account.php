@@ -13,7 +13,7 @@
           <?= csrf_field() ?>
           <div class="avatar-section">
             <div class="avatar-current-wrap">
-              <img id="adminAvatarPreview" src="<?= esc($profile['avatar_url'] ?: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200&q=80') ?>" alt="Profile photo">
+              <img id="adminAvatarPreview" class="profile-photo-viewer" src="<?= esc($profile['avatar_url'] ?: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=200&q=80') ?>" alt="Profile photo">
             </div>
             <div style="flex:1;min-width:190px">
               <label for="adminProfilePhoto" style="font-size:12px;font-weight:700;display:block;margin-bottom:6px">Upload Profile Photo</label>

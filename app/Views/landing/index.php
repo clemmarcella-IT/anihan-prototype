@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <title>A.N.I.H.A.N. — Agricultural Network for Innovative Harvest Allocation &amp; Navigation</title>
   <meta name="description" content="A web-based agricultural coordination platform connecting Filipino farmers, agri-workers, and local suppliers through a centralized harvest marketplace.">
-  <link rel="stylesheet" href="<?= base_url('css/styles.css') ?>">
-  <script src="<?= base_url('js/app.js') ?>" defer></script>
+  <link rel="stylesheet" href="<?= base_url('css/styles.css?v=' . filemtime(FCPATH . 'css/styles.css')) ?>">
+  <script src="<?= base_url('js/app.js?v=' . filemtime(FCPATH . 'js/app.js')) ?>" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
   <script src="https://assets.codepen.io/16327/MorphSVGPlugin3.min.js"></script>
   <style>

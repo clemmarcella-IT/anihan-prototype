@@ -20,7 +20,7 @@
           <?= csrf_field() ?>
           <div class="avatar-section">
             <div class="avatar-current-wrap">
-              <img id="farmerAvatarPreview" src="<?= esc($profile['avatar_url'] ?: 'https://images.unsplash.com/photo-1595211877493-41a4e5f236b3?w=200&q=80') ?>" alt="Profile photo">
+              <img id="farmerAvatarPreview" class="profile-photo-viewer" src="<?= esc($profile['avatar_url'] ?: 'https://images.unsplash.com/photo-1595211877493-41a4e5f236b3?w=200&q=80') ?>" alt="Profile photo">
             </div>
             <div style="flex:1;min-width:190px">
               <label for="farmerProfilePhoto" style="font-size:12px;font-weight:700;display:block;margin-bottom:6px">Upload Profile Photo</label>

@@ -14,7 +14,7 @@
   <!-- AGRI-WORKER ASSISTANCE BANNER -->
   <div style="background:linear-gradient(135deg,#fef7e6,#fff5db);border:2px solid #e5a01c;border-radius:14px;padding:16px 20px;margin-bottom:22px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px">
     <div style="display:flex;align-items:center;gap:14px">
-      <img src="<?= esc(! empty($agWorkerContact['avatar_url']) ? $agWorkerContact['avatar_url'] : 'https://images.unsplash.com/photo-1607748862156-7c548e7e98f4?w=200&q=80') ?>" alt="Agri-Worker" style="width:58px;height:58px;border-radius:50%;object-fit:cover;border:3px solid #c9861a">
+      <img src="<?= esc(! empty($agWorkerContact['avatar_url']) ? $agWorkerContact['avatar_url'] : 'https://images.unsplash.com/photo-1607748862156-7c548e7e98f4?w=200&q=80') ?>" alt="Agri-Worker" class="profile-photo-viewer" style="width:58px;height:58px;border-radius:50%;object-fit:cover;border:3px solid #c9861a">
       <div>
         <span style="display:inline-flex;background:#c9861a;color:#fff;font-size:10px;font-weight:800;padding:2px 8px;border-radius:12px;margin-bottom:4px">BARANGAY AGRI-WORKER ASSISTANCE</span>
         <h2 style="font-size:16px;font-weight:800;color:#3a2002">Need help setting prices, weighing livestock, or encoding listings?</h2>
@@ -76,7 +76,7 @@
                   <tr>
                     <td data-label="Product">
                       <div style="display:flex;align-items:center;gap:10px">
-                        <img src="<?= esc($l['photo_url']) ?>" alt="<?= esc($l['product_name']) ?>" class="order-thumb">
+                        <img src="<?= esc($l['photo_url']) ?>" alt="<?= esc($l['product_name']) ?>" class="order-thumb" data-photo-gallery="<?= esc(json_encode($l['photo_urls'] ?? [$l['photo_url']], JSON_HEX_APOS | JSON_HEX_QUOT), 'attr') ?>">
                         <div>
                           <strong><?= esc($l['product_name']) ?></strong>
                           <span class="cat-tag cat-<?= esc($l['product_type']) ?>"><?= esc(ucfirst($l['product_type'])) ?></span>
@@ -118,7 +118,7 @@
                   <tr>
                     <td data-label="Order & Product">
                       <div style="display:flex;align-items:center;gap:10px">
-                        <img src="<?= esc($o['photo_url']) ?>" alt="<?= esc($o['product_name']) ?>" class="order-thumb">
+                        <img src="<?= esc($o['photo_url']) ?>" alt="<?= esc($o['product_name']) ?>" class="order-thumb" data-photo-gallery="<?= esc(json_encode($o['photo_urls'] ?? [$o['photo_url']], JSON_HEX_APOS | JSON_HEX_QUOT), 'attr') ?>">
                         <div><strong><?= esc($o['product_name']) ?></strong><small style="display:block;color:var(--muted)">#<?= esc($o['order_code']) ?></small></div>
                       </div>
                     </td>

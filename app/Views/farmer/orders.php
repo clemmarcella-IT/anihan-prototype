@@ -69,7 +69,7 @@
                   </td>
                   <td data-label="Product">
                     <div style="display:flex;align-items:center;gap:10px">
-                      <img src="<?= esc($o['photo_url']) ?>" alt="<?= esc($o['product_name']) ?>" class="order-thumb">
+                      <img src="<?= esc($o['photo_url']) ?>" alt="<?= esc($o['product_name']) ?>" class="order-thumb" data-photo-gallery="<?= esc(json_encode($o['photo_urls'] ?? [$o['photo_url']], JSON_HEX_APOS | JSON_HEX_QUOT), 'attr') ?>">
                       <strong><?= esc($o['product_name']) ?></strong>
                     </div>
                   </td>

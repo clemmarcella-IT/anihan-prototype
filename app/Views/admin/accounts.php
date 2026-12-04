@@ -30,7 +30,7 @@
   </form>
 
   <div class="panel">
-    <div class="panel-head"><h2>Municipal Registry (<?= count($accounts) ?>)</h2></div>
+    <div class="panel-head"><h2>Municipal Registry (<span data-live-search-count><?= count($accounts) ?></span>)</h2></div>
     <div class="panel-body" style="padding:0">
       <div class="table-wrap">
         <table class="data-table mobile-cards-table">

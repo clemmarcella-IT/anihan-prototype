@@ -61,5 +61,99 @@ $mobileTabs = match ($roleCode) {
       });
     </script>
   <?php endif; ?>
+
+  <div id="photoViewer" class="photo-viewer" role="dialog" aria-modal="true" aria-label="Photo viewer" hidden>
+    <button type="button" class="photo-viewer-close" id="photoViewerClose" aria-label="Close photo viewer">&times;</button>
+    <button type="button" class="photo-viewer-nav photo-viewer-prev" id="photoViewerPrev" aria-label="Previous photo">&lsaquo;</button>
+    <img id="photoViewerImage" class="photo-viewer-image" src="" alt="">
+    <button type="button" class="photo-viewer-nav photo-viewer-next" id="photoViewerNext" aria-label="Next photo">&rsaquo;</button>
+    <div id="photoViewerCount" class="photo-viewer-count"></div>
+  </div>
+
+  <script>
+    (function () {
+      var viewer = document.getElementById('photoViewer');
+      var image = document.getElementById('photoViewerImage');
+      var count = document.getElementById('photoViewerCount');
+      var photos = [];
+      var photoIndex = 0;
+
+      function renderPhoto() {
+        image.src = photos[photoIndex];
+        count.textContent = photos.length > 1 ? (photoIndex + 1) + ' / ' + photos.length : '';
+        document.getElementById('photoViewerPrev').hidden = photos.length < 2;
+        document.getElementById('photoViewerNext').hidden = photos.length < 2;
+      }
+
+      window.openPhotoViewer = function (urls, index, alt) {
+        photos = (Array.isArray(urls) ? urls : [urls]).filter(function (url) {
+          return typeof url === 'string' && url.trim() !== '';
+        });
+        if (!photos.length) return;
+        photoIndex = Math.max(0, Math.min(Number(index) || 0, photos.length - 1));
+        image.alt = alt || 'Product or profile photo';
+        renderPhoto();
+        viewer.hidden = false;
+        document.body.classList.add('photo-viewer-open');
+        document.getElementById('photoViewerClose').focus();
+      };
+
+      function closePhotoViewer() {
+        viewer.hidden = true;
+        document.body.classList.remove('photo-viewer-open');
+      }
+
+      document.getElementById('photoViewerClose').addEventListener('click', closePhotoViewer);
+      document.getElementById('photoViewerPrev').addEventListener('click', function () {
+        photoIndex = (photoIndex - 1 + photos.length) % photos.length;
+        renderPhoto();
+      });
+      document.getElementById('photoViewerNext').addEventListener('click', function () {
+        photoIndex = (photoIndex + 1) % photos.length;
+        renderPhoto();
+      });
+      viewer.addEventListener('click', function (event) {
+        if (event.target === viewer) closePhotoViewer();
+      });
+      document.addEventListener('click', function (event) {
+        var target = event.target;
+        var photo = target instanceof Element ? target.closest('img') : null;
+        if (!photo || photo.closest('.avatar-preset-btn') || photo.closest('#photoViewer')) return;
+
+        var gallery = [photo.currentSrc || photo.src];
+        if (photo.dataset.photoGallery) {
+          var parsedGallery = JSON.parse(photo.dataset.photoGallery);
+          if (Array.isArray(parsedGallery) && parsedGallery.length) gallery = parsedGallery;
+        }
+
+        if (photo.closest('a')) event.preventDefault();
+        window.openPhotoViewer(gallery, photo.dataset.photoIndex, photo.alt);
+      });
+      document.addEventListener('keydown', function (event) {
+        if (viewer.hidden) return;
+        if (event.key === 'Escape') closePhotoViewer();
+        if (event.key === 'ArrowLeft' && photos.length > 1) {
+          photoIndex = (photoIndex - 1 + photos.length) % photos.length;
+          renderPhoto();
+        }
+        if (event.key === 'ArrowRight' && photos.length > 1) {
+          photoIndex = (photoIndex + 1) % photos.length;
+          renderPhoto();
+        }
+      });
+    })();
+  </script>
+  <script>
+    (function () {
+      var searchInput = new URLSearchParams(window.location.search).has('q')
+        ? document.querySelector('form input[name="q"]')
+        : null;
+
+      if (searchInput) {
+        searchInput.focus();
+        searchInput.setSelectionRange(searchInput.value.length, searchInput.value.length);
+      }
+    })();
+  </script>
 </body>
 </html>

@@ -140,6 +140,7 @@ class OrderModel extends Model
     private function hydrateOrderRows(array $rows): array
     {
         foreach ($rows as &$row) {
+            $row['photo_urls'] = product_photo_urls($row['photo_url'] ?? null);
             $row['photo_url'] = product_primary_photo($row['photo_url'] ?? null);
         }
         unset($row);
