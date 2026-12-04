@@ -5,6 +5,7 @@
     <p>View and manage accounts across all barangays. Approve low-tech farmers registered by Agri-Workers, manage Supplier and Agri-Worker credentials, and provision verified accounts.</p>
     <div class="quick-actions">
       <button type="button" class="btn" style="background:#f0c060;color:#222;font-weight:800" onclick="openProvisionModal()">+ Provision New Account</button>
+      <a href="<?= site_url('admin/accounts/deleted') ?>" class="btn btn-secondary">Deleted Accounts</a>
       <button type="button" class="btn-pdf" onclick="exportAccountsPDF()">&#128196; Export PDF</button>
     </div>
   </div>
@@ -87,7 +88,7 @@
                       </form>
                     <?php endif; ?>
                     <button type="button" class="btn btn-sm btn-secondary" onclick='openEditAccountModal(<?= json_encode($a, JSON_HEX_APOS | JSON_HEX_QUOT) ?>)'>Edit</button>
-                    <?php if ((int) $a['id'] !== (int) $user['id']): ?>
+                    <?php if ((int) $a['id'] !== (int) $user['id'] && $a['role_code'] !== 'lgu_admin'): ?>
                       <form method="post" action="<?= site_url('admin/accounts/delete/' . $a['id']) ?>" onsubmit="return confirm('Delete this account?')">
                         <?= csrf_field() ?>
                         <button type="submit" class="btn btn-sm btn-danger">Delete</button>

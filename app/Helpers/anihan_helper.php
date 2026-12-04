@@ -106,7 +106,6 @@ if (! function_exists('order_step_labels')) {
         return [
             'Order Placed',
             'Farmer Accepted',
-            'Harvested / Prepped',
             'Ready for Pickup',
             'Collected & Completed',
         ];

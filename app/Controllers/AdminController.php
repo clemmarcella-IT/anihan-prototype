@@ -151,6 +151,24 @@ class AdminController extends BaseController
         ]);
     }
 
+    public function deletedAccounts()
+    {
+        return $this->renderPortal('admin/deleted_accounts', [
+            'pageTitle'       => 'Deleted Accounts — LGU Admin — A.N.I.H.A.N.',
+            'activeNav'       => 'accounts',
+            'deletedAccounts' => (new UserModel())->getDeletedAccounts(),
+        ]);
+    }
+
+    public function restoreAccount(int $userId)
+    {
+        if (! (new UserModel())->restoreAccount($userId)) {
+            return redirect()->back()->with('error', 'Deleted account not found or cannot be restored.');
+        }
+
+        return redirect()->to(site_url('admin/accounts/deleted'))->with('success', 'Account restored and available in the municipal registry.');
+    }
+
     public function updateAccountStatus(int $userId)
     {
         $newStatus = trim((string) $this->request->getPost('status'));
@@ -242,14 +260,15 @@ class AdminController extends BaseController
         if (! $target) {
             return redirect()->back()->with('error', 'Account not found.');
         }
-
-        try {
-            $userModel->delete($userId);
-            return redirect()->to(site_url('admin/accounts'))->with('success', "Account for {$target['full_name']} deleted.");
-        } catch (\Throwable $e) {
-            $userModel->update($userId, ['status' => 'suspended']);
-            return redirect()->to(site_url('admin/accounts'))->with('success', "Account for {$target['full_name']} has order history and was suspended instead of deleted.");
+        if ($target['role_code'] === 'lgu_admin') {
+            return redirect()->back()->with('error', 'Admin accounts are protected and cannot be deleted.');
         }
+
+        if (! $userModel->softDeleteAccount($userId)) {
+            return redirect()->back()->with('error', 'Account could not be deleted.');
+        }
+
+        return redirect()->to(site_url('admin/accounts'))->with('success', "Account for {$target['full_name']} was moved to deleted accounts.");
     }
 
     public function graphs()

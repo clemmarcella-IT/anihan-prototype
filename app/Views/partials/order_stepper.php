@@ -1,7 +1,8 @@
 <?php
 $labels = order_step_labels();
-$currentStep = max(1, min(5, (int) ($order['current_step'] ?? 1)));
-$pct = (($currentStep - 1) / 4) * 100;
+$stepCount = count($labels);
+$currentStep = max(1, min($stepCount, (int) ($order['current_step'] ?? 1)));
+$pct = (($currentStep - 1) / max(1, $stepCount - 1)) * 100;
 ?>
 <div class="stepper">
   <div class="stepper-bar">
@@ -10,7 +11,7 @@ $pct = (($currentStep - 1) / 4) * 100;
   <div class="stepper-steps">
     <?php foreach ($labels as $idx => $lbl):
       $sn = $idx + 1;
-      $done = $currentStep > $sn || ($order['order_status'] === 'completed' && $sn === 5);
+      $done = $currentStep > $sn || ($order['order_status'] === 'completed' && $sn === $stepCount);
       $curr = ($currentStep === $sn && $order['order_status'] !== 'completed');
     ?>
       <div class="step-item <?= $done ? 'done' : ($curr ? 'current' : '') ?>">

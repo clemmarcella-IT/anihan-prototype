@@ -2,7 +2,7 @@
   <div class="portal-hero hero-supplier">
     <div class="hero-badge">Supplier Pickup Tracker</div>
     <h1>My Pickup Orders</h1>
-    <p>Track farmer acceptance, harvest preparation, and farm-gate pickup readiness. Suppliers collect directly from the farmer on the preferred pickup date.</p>
+    <p>Listings are already harvested and ready for sale. Once the farmer accepts an order, it is ready for pickup; confirm collection here after pickup.</p>
     <div class="quick-actions">
       <a href="<?= site_url('supplier/orders?status=all') ?>" class="btn <?= $statusFilter === 'all' ? 'btn-warn' : '' ?>">All (<?= count($allOrders) ?>)</a>
       <a href="<?= site_url('supplier/orders?status=pending') ?>" class="btn">Pending Farmer</a>
@@ -101,7 +101,7 @@
                           <?= csrf_field() ?>
                           <button type="submit" class="btn btn-sm btn-danger">Cancel</button>
                         </form>
-                      <?php elseif ($st === 'accepted' && (int) $o['current_step'] >= 4): ?>
+                      <?php elseif ($st === 'accepted' && (int) $o['current_step'] >= 3): ?>
                         <form method="post" action="<?= site_url('supplier/orders/confirm/' . $o['id']) ?>">
                           <?= csrf_field() ?>
                           <button type="submit" class="btn btn-sm btn-primary">&#10003; Confirm Pickup Collected</button>

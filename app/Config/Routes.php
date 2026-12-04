@@ -37,8 +37,6 @@ $routes->group('farmer', ['filter' => 'auth:farmer'], static function (RouteColl
     $routes->get('orders', 'FarmerController::orders');
     $routes->post('orders/accept/(:num)', 'FarmerController::acceptOrder/$1');
     $routes->post('orders/reject/(:num)', 'FarmerController::rejectOrder/$1');
-    $routes->post('orders/advance/(:num)', 'FarmerController::advanceOrder/$1');
-    $routes->post('orders/revert/(:num)', 'FarmerController::revertOrder/$1');
     $routes->get('shop', 'FarmerController::shop');
     $routes->get('chat', 'FarmerController::chat');
     $routes->post('chat/send', 'FarmerController::sendMessage');
@@ -66,9 +64,11 @@ $routes->group('admin', ['filter' => 'auth:lgu_admin'], static function (RouteCo
     $routes->post('account/update', 'AdminController::updateProfile');
     $routes->post('interventions/create', 'AdminController::triggerIntervention');
     $routes->get('accounts', 'AdminController::accounts');
+    $routes->get('accounts/deleted', 'AdminController::deletedAccounts');
     $routes->post('accounts/status/(:num)', 'AdminController::updateAccountStatus/$1');
     $routes->post('accounts/save', 'AdminController::saveAccount');
     $routes->post('accounts/delete/(:num)', 'AdminController::deleteAccount/$1');
+    $routes->post('accounts/restore/(:num)', 'AdminController::restoreAccount/$1');
     $routes->get('graphs', 'AdminController::graphs');
     $routes->get('orders', 'AdminController::orders');
 });

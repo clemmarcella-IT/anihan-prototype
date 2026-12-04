@@ -2,7 +2,7 @@
   <div class="portal-hero hero-farmer">
     <div class="hero-badge">Farmer Pickup Review &amp; Fulfillment</div>
     <h1>Incoming Supplier Pickup Orders</h1>
-    <p>Review supplier preferred pickup dates and accept or reject orders. Suppliers collect directly from your farm gate (Supplier Pickup Only).</p>
+    <p>Review supplier pickup dates and accept or reject orders. Listings are already harvested, so accepted orders are immediately ready for pickup. The supplier confirms collection.</p>
     <div class="quick-actions">
       <a href="<?= site_url('farmer/orders?status=all') ?>" class="btn">All (<?= count($allOrders) ?>)</a>
       <a href="<?= site_url('farmer/orders?status=pending') ?>" class="btn" style="background:#f0c060;color:#332200;font-weight:800">Pending Accept/Reject</a>
@@ -40,7 +40,6 @@
             <tbody>
               <?php
               $today = date('Y-m-d');
-              $labels = order_step_labels();
               foreach ($orders as $o):
                 $st = $o['order_status'];
                 $isToday = ($o['preferred_pickup_date'] === $today);
@@ -55,8 +54,14 @@
                   <td data-label="Order / Pickup Date">
                     <div>
                       <strong class="order-id">#<?= esc($o['order_code']) ?></strong>
-                      <div style="font-size:12px;font-weight:700;color:<?= $isToday ? 'var(--red)' : 'var(--ink)' ?>">
-                        Pickup: <?= esc($o['preferred_pickup_date']) ?>
+                      <div style="margin-top:5px;color:<?= $isToday ? 'var(--red)' : 'var(--green)' ?>">
+                        <small style="display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em">Pickup day</small>
+                        <strong style="display:block;font-size:21px;line-height:1.2;font-weight:800">
+                          <?= esc(date('l', strtotime($o['preferred_pickup_date']))) ?>
+                        </strong>
+                        <span style="display:block;font-size:14px;font-weight:700">
+                          <?= esc(date('M j, Y', strtotime($o['preferred_pickup_date']))) ?>
+                        </span>
                         <?= $isToday ? '<span class="badge" style="background:#fee2e2;color:#991b1b;margin-left:4px">TODAY</span>' : '' ?>
                       </div>
                       <small style="color:var(--muted);font-size:11px"><?= esc($o['pickup_notes'] ?? '') ?></small>
@@ -102,20 +107,6 @@
                         </form>
                         <button type="button" class="btn btn-sm btn-danger" onclick='openRejectModal(<?= (int) $o["id"] ?>, <?= json_encode($o["order_code"]) ?>)'>&times; Reject</button>
                       <?php elseif ($st === 'accepted'): ?>
-                        <?php if ((int) $o['current_step'] < 5):
-                          $nextLbl = $labels[(int) $o['current_step']] ?? 'Next Step';
-                        ?>
-                          <form method="post" action="<?= site_url('farmer/orders/advance/' . $o['id']) ?>">
-                            <?= csrf_field() ?>
-                            <button type="submit" class="btn btn-sm btn-primary">Mark: <?= esc($nextLbl) ?> &rarr;</button>
-                          </form>
-                        <?php endif; ?>
-                        <?php if ((int) $o['current_step'] > 2): ?>
-                          <form method="post" action="<?= site_url('farmer/orders/revert/' . $o['id']) ?>">
-                            <?= csrf_field() ?>
-                            <button type="submit" class="btn btn-sm btn-revert">&larr; Revert</button>
-                          </form>
-                        <?php endif; ?>
                         <button type="button" class="btn btn-sm btn-danger" onclick='openRejectModal(<?= (int) $o["id"] ?>, <?= json_encode($o["order_code"]) ?>)'>Reject on Pickup</button>
                       <?php endif; ?>
                     </div>

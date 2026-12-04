@@ -98,6 +98,7 @@ CREATE TABLE `users` (
   `barangay_id` INT UNSIGNED NOT NULL,
   `purok_street` VARCHAR(180) NULL,
   `status` ENUM('active', 'pending_approval', 'suspended', 'disapproved') NOT NULL DEFAULT 'active',
+  `deleted_at` DATETIME NULL DEFAULT NULL,
   `is_low_tech` TINYINT(1) NOT NULL DEFAULT 0,
   `registered_by_user_id` INT UNSIGNED NULL,
   `notes` VARCHAR(255) NULL,
@@ -107,6 +108,7 @@ CREATE TABLE `users` (
   UNIQUE KEY `uq_users_code` (`user_code`),
   UNIQUE KEY `uq_users_email` (`email`),
   KEY `idx_users_role_status` (`role_id`, `status`),
+  KEY `idx_users_deleted_at` (`deleted_at`),
   KEY `idx_users_barangay` (`barangay_id`),
   CONSTRAINT `fk_users_role`
     FOREIGN KEY (`role_id`) REFERENCES `roles` (`id`)

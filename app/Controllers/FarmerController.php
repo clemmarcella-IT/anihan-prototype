@@ -284,7 +284,7 @@ class FarmerController extends BaseController
         $note = trim((string) $this->request->getPost('decision_note')) ?: 'Order accepted for scheduled supplier pickup.';
         $orderModel->update($orderId, [
             'order_status'         => 'accepted',
-            'current_step'         => 2,
+            'current_step'         => 3,
             'farmer_decision_note' => $note,
             'decided_at'           => date('Y-m-d H:i:s'),
         ]);
@@ -303,7 +303,7 @@ class FarmerController extends BaseController
         if (! $order || (int) $order['farmer_id'] !== (int) $user['id']) {
             return redirect()->back()->with('error', 'Order not found.');
         }
-        if (! in_array($order['order_status'], ['pending', 'accepted'], true) || (int) $order['current_step'] >= 5) {
+        if (! in_array($order['order_status'], ['pending', 'accepted'], true) || (int) $order['current_step'] >= 4) {
             return redirect()->back()->with('error', 'Completed or already closed orders cannot be rejected.');
         }
 
@@ -326,61 +326,6 @@ class FarmerController extends BaseController
         $db->transComplete();
 
         return redirect()->to(site_url('farmer/orders'))->with('success', "Order #{$order['order_code']} rejected and inventory restored.");
-    }
-
-    public function advanceOrder(int $orderId)
-    {
-        $user = $this->currentUser();
-        $orderModel = new OrderModel();
-        $order = $orderModel->getOrderWithDetails($orderId);
-
-        if (! $order || (int) $order['farmer_id'] !== (int) $user['id'] || $order['order_status'] !== 'accepted') {
-            return redirect()->back()->with('error', 'Only accepted orders can advance.');
-        }
-
-        $step = (int) $order['current_step'];
-        if ($step < 5) {
-            $newStep = $step + 1;
-            $update = ['current_step' => $newStep];
-            if ($newStep === 5) {
-                $update['order_status'] = 'completed';
-                $update['completed_at'] = date('Y-m-d H:i:s');
-            }
-            $orderModel->update($orderId, $update);
-            $labels = order_step_labels();
-            $lbl = $labels[$newStep - 1] ?? 'Updated';
-            $orderModel->addMessage($orderId, (int) $user['id'], "Status update: Order #{$order['order_code']} marked as \"{$lbl}\".");
-            return redirect()->to(site_url('farmer/orders'))->with('success', "Order #{$order['order_code']} advanced to \"{$lbl}\".");
-        }
-
-        return redirect()->to(site_url('farmer/orders'));
-    }
-
-    public function revertOrder(int $orderId)
-    {
-        $user = $this->currentUser();
-        $orderModel = new OrderModel();
-        $order = $orderModel->getOrderWithDetails($orderId);
-
-        if (! $order || (int) $order['farmer_id'] !== (int) $user['id'] || ! in_array($order['order_status'], ['accepted', 'completed'], true)) {
-            return redirect()->back()->with('error', 'Cannot revert this order.');
-        }
-
-        $step = (int) $order['current_step'];
-        if ($step > 2) {
-            $newStep = $step - 1;
-            $orderModel->update($orderId, [
-                'current_step' => $newStep,
-                'order_status' => 'accepted',
-                'completed_at' => null,
-            ]);
-            $labels = order_step_labels();
-            $lbl = $labels[$newStep - 1] ?? 'Previous';
-            $orderModel->addMessage($orderId, (int) $user['id'], "Correction update: Reverted Order #{$order['order_code']} back to \"{$lbl}\".");
-            return redirect()->to(site_url('farmer/orders'))->with('success', "Order #{$order['order_code']} reverted to \"{$lbl}\".");
-        }
-
-        return redirect()->to(site_url('farmer/orders'));
     }
 
     public function shop()

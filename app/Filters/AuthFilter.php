@@ -2,6 +2,7 @@
 
 namespace App\Filters;
 
+use App\Models\UserModel;
 use CodeIgniter\Filters\FilterInterface;
 use CodeIgniter\HTTP\RequestInterface;
 use CodeIgniter\HTTP\ResponseInterface;
@@ -15,6 +16,11 @@ class AuthFilter implements FilterInterface
 
         if (! $user || empty($user['id'])) {
             return redirect()->to(site_url('/'))->with('error', 'Please log in to continue.');
+        }
+
+        if ((new UserModel())->isSoftDeletedAccount((int) $user['id'])) {
+            $session->remove(['user', 'ag_worker_backup']);
+            return redirect()->to(site_url('/'))->with('error', 'This account has been deleted. Please contact the LGU administrator.');
         }
 
         if (! empty($arguments)) {

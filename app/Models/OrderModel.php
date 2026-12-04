@@ -30,6 +30,7 @@ class OrderModel extends Model
     {
         $builder = $this->baseOrderQuery()->where('o.supplier_id', $supplierId);
         $this->applyStatusFilter($builder, $statusFilter);
+        $builder->orderBy("CASE WHEN o.order_status = 'rejected' THEN 1 ELSE 0 END", 'ASC', false);
         return $this->hydrateOrderRows($builder->orderBy('o.created_at', 'DESC')->get()->getResultArray());
     }
 
@@ -37,6 +38,7 @@ class OrderModel extends Model
     {
         $builder = $this->baseOrderQuery()->where('pl.farmer_id', $farmerId);
         $this->applyStatusFilter($builder, $statusFilter);
+        $builder->orderBy("CASE WHEN o.order_status = 'rejected' THEN 1 ELSE 0 END", 'ASC', false);
         return $this->hydrateOrderRows($builder->orderBy('o.created_at', 'DESC')->get()->getResultArray());
     }
 
@@ -48,6 +50,7 @@ class OrderModel extends Model
 
         $this->applyStatusFilter($builder, $statusFilter);
         $this->applySearch($builder, $q);
+        $builder->orderBy("CASE WHEN o.order_status = 'rejected' THEN 1 ELSE 0 END", 'ASC', false);
         return $this->hydrateOrderRows($builder->orderBy('o.created_at', 'DESC')->get()->getResultArray());
     }
 
@@ -56,6 +59,7 @@ class OrderModel extends Model
         $builder = $this->baseOrderQuery();
         $this->applyStatusFilter($builder, $statusFilter);
         $this->applySearch($builder, $q);
+        $builder->orderBy("CASE WHEN o.order_status = 'rejected' THEN 1 ELSE 0 END", 'ASC', false);
         return $this->hydrateOrderRows($builder->orderBy('o.created_at', 'DESC')->get()->getResultArray());
     }
 

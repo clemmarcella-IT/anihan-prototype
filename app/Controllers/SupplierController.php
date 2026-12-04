@@ -200,13 +200,13 @@ class SupplierController extends BaseController
         if (! $order || (int) $order['supplier_id'] !== (int) $user['id']) {
             return redirect()->back()->with('error', 'Order not found.');
         }
-        if ($order['order_status'] !== 'accepted' || (int) $order['current_step'] < 4) {
-            return redirect()->back()->with('error', 'Order must be marked Ready for Pickup by the farmer first.');
+        if ($order['order_status'] !== 'accepted' || (int) $order['current_step'] < 3) {
+            return redirect()->back()->with('error', 'The order must be accepted and ready for pickup first.');
         }
 
         $orderModel->update($orderId, [
             'order_status' => 'completed',
-            'current_step' => 5,
+            'current_step' => 4,
             'completed_at' => date('Y-m-d H:i:s'),
         ]);
         $orderModel->addMessage($orderId, (int) $user['id'], 'Supplier pickup confirmed! Products inspected and collected at farm gate.');

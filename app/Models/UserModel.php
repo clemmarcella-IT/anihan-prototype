@@ -24,6 +24,72 @@ class UserModel extends Model
         return $row ? $this->hydrateUserRow($row) : null;
     }
 
+    public function getDeletedAccounts(): array
+    {
+        return array_map(
+            [$this, 'hydrateUserRow'],
+            $this->baseUserQuery(true)
+                ->where('r.code !=', 'lgu_admin')
+                ->orderBy('u.deleted_at', 'DESC')
+                ->get()
+                ->getResultArray()
+        );
+    }
+
+    public function isSoftDeletedAccount(int $userId): bool
+    {
+        $row = $this->db->table('users')
+            ->select('deleted_at')
+            ->where('id', $userId)
+            ->get()
+            ->getRowArray();
+
+        return ! $row || $row['deleted_at'] !== null;
+    }
+
+    public function softDeleteAccount(int $userId): bool
+    {
+        $target = $this->db->table('users u')
+            ->select('r.code AS role_code')
+            ->join('roles r', 'r.id = u.role_id')
+            ->where('u.id', $userId)
+            ->get()
+            ->getRowArray();
+
+        if (! $target || $target['role_code'] === 'lgu_admin') {
+            return false;
+        }
+
+        $this->db->table('users')
+            ->where('id', $userId)
+            ->where('deleted_at', null)
+            ->update(['deleted_at' => date('Y-m-d H:i:s')]);
+
+        return $this->db->affectedRows() > 0;
+    }
+
+    public function restoreAccount(int $userId): bool
+    {
+        $target = $this->db->table('users u')
+            ->select('r.code AS role_code')
+            ->join('roles r', 'r.id = u.role_id')
+            ->where('u.id', $userId)
+            ->where('u.deleted_at IS NOT NULL', null, false)
+            ->get()
+            ->getRowArray();
+
+        if (! $target || $target['role_code'] === 'lgu_admin') {
+            return false;
+        }
+
+        $this->db->table('users')
+            ->where('id', $userId)
+            ->where('deleted_at IS NOT NULL', null, false)
+            ->update(['deleted_at' => null]);
+
+        return $this->db->affectedRows() > 0;
+    }
+
     public function isEmailAvailable(string $email, int $exceptUserId): bool
     {
         return $this->where('email', $email)
@@ -38,7 +104,9 @@ class UserModel extends Model
             ->join('users worker', 'worker.id = farmer.registered_by_user_id')
             ->join('roles worker_role', 'worker_role.id = worker.role_id')
             ->where('farmer.id', $farmerId)
+            ->where('farmer.deleted_at', null)
             ->where('worker_role.code', 'ag_worker')
+            ->where('worker.deleted_at', null)
             ->get()
             ->getRowArray();
 
@@ -219,9 +287,9 @@ class UserModel extends Model
             ->getResultArray();
     }
 
-    private function baseUserQuery()
+    private function baseUserQuery(bool $deletedOnly = false)
     {
-        return $this->db->table('users u')
+        $builder = $this->db->table('users u')
             ->select('u.*, r.code AS role_code, r.display_name AS role_name,
                       b.name AS barangay_name, m.id AS municipality_id, m.name AS municipality_name, p.name AS province_name,
                       reg.full_name AS registered_by_name,
@@ -236,6 +304,14 @@ class UserModel extends Model
             ->join('farmer_profiles fp', 'fp.user_id = u.id', 'left')
             ->join('supplier_profiles sp', 'sp.user_id = u.id', 'left')
             ->join('worker_profiles wp', 'wp.user_id = u.id', 'left');
+
+        if ($deletedOnly) {
+            $builder->where('u.deleted_at IS NOT NULL', null, false);
+        } else {
+            $builder->where('u.deleted_at', null);
+        }
+
+        return $builder;
     }
 
     private function hydrateUserRow(array $row): array
