@@ -86,8 +86,19 @@ class SupplierController extends BaseController
             return redirect()->back()->with('error', 'This product listing is closed or no longer available.');
         }
 
-        if ($pickupDate === '' || $pickupDate < date('Y-m-d')) {
-            return redirect()->back()->with('error', 'Please select a valid preferred pickup date (today or later).');
+        $pickupDateValue = \DateTimeImmutable::createFromFormat('!Y-m-d', $pickupDate);
+        $pickupDateErrors = \DateTimeImmutable::getLastErrors();
+        $validPickupDate = $pickupDateValue
+            && ($pickupDateErrors === false || ($pickupDateErrors['warning_count'] === 0 && $pickupDateErrors['error_count'] === 0))
+            && $pickupDateValue->format('Y-m-d') === $pickupDate;
+
+        if (
+            ! $validPickupDate
+            || $pickupDate < date('Y-m-d')
+            || $pickupDate < $listing['selling_start_date']
+            || $pickupDate > $listing['selling_end_date']
+        ) {
+            return redirect()->back()->with('error', 'Choose a pickup date within the farmer selling period and not earlier than today.');
         }
 
         $minQty = (int) $listing['min_order_qty'];

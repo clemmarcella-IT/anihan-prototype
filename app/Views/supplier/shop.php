@@ -168,7 +168,7 @@
           <div class="form-group">
             <label for="omPickupDate">Preferred Pickup Date *</label>
             <input type="date" name="preferred_pickup_date" id="omPickupDate" required min="<?= date('Y-m-d') ?>">
-            <div class="form-hint">Date you will collect from the farm gate</div>
+            <div class="form-hint" id="omPickupDateHint">Select a date within the farmer's selling period</div>
           </div>
         </div>
 
@@ -242,8 +242,11 @@
 
     var dateInp = document.getElementById('omPickupDate');
     var today = '<?= date('Y-m-d') ?>';
-    dateInp.min = today;
-    dateInp.value = item.selling_start_date > today ? item.selling_start_date : today;
+    dateInp.min = item.selling_start_date > today ? item.selling_start_date : today;
+    dateInp.max = item.selling_end_date;
+    dateInp.value = dateInp.min;
+    document.getElementById('omPickupDateHint').textContent =
+      'Choose a date from ' + item.selling_start_date + ' through ' + item.selling_end_date;
 
     recalcOrderTotal();
     openModal('orderModal');
