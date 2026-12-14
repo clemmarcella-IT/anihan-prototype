@@ -74,9 +74,26 @@ class AdminController extends BaseController
         $listingModel = new ListingModel();
         $orderModel = new OrderModel();
         $interventionModel = new InterventionModel();
+        $locationModel = new LocationModel();
 
         $supplyFilter = (string) ($this->request->getGet('supply') ?? 'all');
         $accounts = $userModel->getAllAccounts();
+        $activeWorkers = $userModel->getAllAccounts([
+            'role_code' => 'ag_worker',
+            'status'    => 'active',
+        ]);
+        $workerCounts = [];
+        foreach ($activeWorkers as $worker) {
+            $barangayId = (int) $worker['barangay_id'];
+            $workerCounts[$barangayId] = ($workerCounts[$barangayId] ?? 0) + 1;
+        }
+        $agWorkerCoverage = array_map(
+            static fn (array $barangay): array => [
+                'barangay_name' => $barangay['barangay_name'],
+                'worker_count'  => $workerCounts[(int) $barangay['id']] ?? 0,
+            ],
+            $locationModel->getAllBarangaysWithHierarchy()
+        );
         $supplyAnalytics = $listingModel->getSupplyStatusAnalytics($supplyFilter);
         $orders = $orderModel->getAllMunicipalOrders();
         $turnover = array_reduce($orders, fn ($s, $o) => $s + (! in_array($o['order_status'], ['rejected', 'cancelled'], true) ? (float) $o['total_amount'] : 0), 0.0);
@@ -89,6 +106,7 @@ class AdminController extends BaseController
             'turnover'        => $turnover,
             'supplyFilter'    => $supplyFilter,
             'supplyAnalytics' => $supplyAnalytics,
+            'agWorkerCoverage' => $agWorkerCoverage,
             'interventions'   => $interventionModel->getRecent(8),
         ]);
     }

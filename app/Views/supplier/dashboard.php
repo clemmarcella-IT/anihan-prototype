@@ -125,34 +125,6 @@
 
     <div>
       <div class="panel">
-        <div class="panel-head"><h2>Direct Farmer Contacts</h2></div>
-        <div class="panel-body" style="padding:0">
-          <p style="font-size:12px;color:var(--muted);margin:14px 16px 12px">Coordinate pickup directly at the farmer's barangay gate with zero middleman markups.</p>
-          <?php if (empty($farmerContacts)): ?>
-            <p style="padding:0 18px 16px;color:var(--muted);font-size:13px">No farmer contacts found.</p>
-          <?php else: ?>
-            <div class="table-wrap">
-              <table class="data-table mobile-cards-table">
-                <thead>
-                  <tr><th>Farmer</th><th>Farm &amp; Barangay</th><th>Phone</th><th>Action</th></tr>
-                </thead>
-                <tbody>
-                  <?php foreach ($farmerContacts as $f): ?>
-                    <tr>
-                      <td data-label="Farmer"><strong><?= esc($f['full_name']) ?></strong></td>
-                      <td data-label="Farm & Barangay"><?= esc($f['farm_name'] ?? 'Farmstead') ?> &bull; <?= esc($f['barangay_name']) ?></td>
-                      <td data-label="Phone"><a href="tel:<?= esc($f['mobile_number']) ?>" style="font-size:12px;color:var(--green);font-weight:700"><?= esc($f['mobile_number']) ?></a></td>
-                      <td data-label="Action"><a href="<?= site_url('supplier/shop') ?>" class="btn btn-sm btn-secondary">Browse</a></td>
-                    </tr>
-                  <?php endforeach; ?>
-                </tbody>
-              </table>
-            </div>
-          <?php endif; ?>
-        </div>
-      </div>
-
-      <div class="panel">
         <div class="panel-head"><h2>Customer Pickup Policy</h2></div>
         <div class="panel-body" style="font-size:13px;color:var(--ink2);line-height:1.6">
           <p style="margin-bottom:10px"><strong>1. Customer Pickup Only:</strong> Customers collect orders directly from the farmer's farm gate. Delivery services are not included.</p>

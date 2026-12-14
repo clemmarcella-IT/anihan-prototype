@@ -295,17 +295,6 @@ class UserModel extends Model
         }
     }
 
-    public function getContactsForSuppliers(int $limit = 5): array
-    {
-        return $this->baseUserQuery()
-            ->where('r.code', 'farmer')
-            ->where('u.status', 'active')
-            ->orderBy('fp.rating_avg', 'DESC')
-            ->limit($limit)
-            ->get()
-            ->getResultArray();
-    }
-
     private function baseUserQuery(bool $deletedOnly = false)
     {
         $builder = $this->db->table('users u')

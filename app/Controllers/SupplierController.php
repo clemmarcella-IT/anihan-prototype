@@ -14,7 +14,6 @@ class SupplierController extends BaseController
         $user = $this->currentUser();
         $orderModel = new OrderModel();
         $listingModel = new ListingModel();
-        $userModel = new UserModel();
 
         $orders = $orderModel->getOrdersForSupplier((int) $user['id']);
         $activeOrders = array_values(array_filter($orders, fn ($o) => in_array($o['order_status'], ['pending', 'accepted'], true)));
@@ -31,7 +30,6 @@ class SupplierController extends BaseController
             'totalSpent'      => $totalSpent,
             'availableCount'  => count($listings),
             'recommended'     => $listings,
-            'farmerContacts'  => $userModel->getContactsForSuppliers(20),
         ]);
     }
 
