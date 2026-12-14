@@ -37,7 +37,6 @@ $routes->group('farmer', ['filter' => 'auth:farmer'], static function (RouteColl
     $routes->get('orders', 'FarmerController::orders');
     $routes->post('orders/accept/(:num)', 'FarmerController::acceptOrder/$1');
     $routes->post('orders/reject/(:num)', 'FarmerController::rejectOrder/$1');
-    $routes->get('shop', 'FarmerController::shop');
     $routes->get('chat', 'FarmerController::chat');
     $routes->post('chat/send', 'FarmerController::sendMessage');
     $routes->get('account', 'FarmerController::account');

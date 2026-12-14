@@ -6,7 +6,6 @@
     <div class="quick-actions">
       <a href="<?= site_url('farmer/sell') ?>" class="btn" style="background:#f0c060;color:#332200;font-weight:800">+ Post Harvest / Livestock</a>
       <a href="<?= site_url('farmer/orders') ?>" class="btn">Incoming Orders (<?= (int) $pendingCount ?> Pending)</a>
-      <a href="<?= site_url('farmer/shop') ?>" class="btn">Market Hub</a>
       <a href="<?= site_url('farmer/account') ?>" class="btn">Farm &amp; Weather</a>
     </div>
   </div>

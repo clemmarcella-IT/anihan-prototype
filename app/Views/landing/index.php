@@ -512,11 +512,13 @@
     function setAuthMode(mode) {
       _authMode = mode;
       var isReg = mode === 'register';
+      document.getElementById('rolePicker').style.display = isReg ? 'grid' : 'none';
       document.getElementById('tabLogin').classList.toggle('active', !isReg);
       document.getElementById('tabReg').classList.toggle('active', isReg);
       document.getElementById('nameGroup').classList.toggle('hidden', !isReg);
       document.getElementById('regBlock').classList.toggle('hidden', !isReg);
       document.getElementById('authName').required = isReg;
+      document.getElementById('authRoleCode').value = isReg ? _selectedRole : '';
       document.getElementById('rc-lgu_admin').style.display = isReg ? 'none' : 'block';
       document.getElementById('authModalTitle').textContent = isReg ? 'Account Registration' : 'Log in to Your Account';
       document.getElementById('authSubmitBtn').textContent = isReg ? 'Complete Registration' : 'Log in & Open Dashboard';
@@ -531,7 +533,7 @@
 
     function selectRole(role) {
       _selectedRole = role;
-      document.getElementById('authRoleCode').value = role;
+      document.getElementById('authRoleCode').value = _authMode === 'register' ? role : '';
       document.querySelectorAll('.role-choice').forEach(function (el) { el.classList.remove('active'); });
       var target = document.getElementById('rc-' + role);
       if (target) target.classList.add('active');
@@ -547,7 +549,7 @@
       emailEl.value = '';
       passEl.value = '';
       if (_authMode === 'login') {
-        emailEl.placeholder = cfg.email + ' or mobile number';
+        emailEl.placeholder = 'Enter your email or mobile number';
       } else {
         emailEl.placeholder = 'Enter your email or mobile number';
         if (muniEl) muniEl.value = cfg.muni;

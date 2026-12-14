@@ -328,26 +328,6 @@ class FarmerController extends BaseController
         return redirect()->to(site_url('farmer/orders'))->with('success', "Order #{$order['order_code']} rejected and inventory restored.");
     }
 
-    public function shop()
-    {
-        $listingModel = new ListingModel();
-        $cat = (string) ($this->request->getGet('cat') ?? 'all');
-        $q = trim((string) ($this->request->getGet('q') ?? ''));
-
-        $listings = $listingModel->getActiveMarketplaceListings([
-            'type' => $cat,
-            'q'    => $q,
-        ]);
-
-        return $this->renderPortal('farmer/shop', [
-            'pageTitle' => 'Market Hub & Barangay Prices — A.N.I.H.A.N.',
-            'activeNav' => 'shop',
-            'listings'  => $listings,
-            'cat'       => $cat,
-            'q'         => $q,
-        ]);
-    }
-
     public function chat()
     {
         $user = $this->currentUser();
