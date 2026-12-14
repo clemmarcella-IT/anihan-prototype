@@ -96,6 +96,26 @@ if (! function_exists('pricing_method_label')) {
     }
 }
 
+if (! function_exists('resolve_pricing_method')) {
+    function resolve_pricing_method(array $priceRule): string
+    {
+        $method = trim((string) ($priceRule['pricing_method'] ?? ''));
+        if ($method === 'per_tray') {
+            return 'per_egg';
+        }
+        if (in_array($method, ['per_kg', 'per_sack', 'per_kg_liveweight', 'per_egg'], true)) {
+            return $method;
+        }
+
+        return match ($priceRule['product_type'] ?? '') {
+            'livestock' => 'per_kg_liveweight',
+            'eggs'      => 'per_egg',
+            'crop'      => ($priceRule['unit_label'] ?? '') === 'sack' ? 'per_sack' : 'per_kg',
+            default     => '',
+        };
+    }
+}
+
 if (! function_exists('order_step_labels')) {
     /**
      * Supplier Pickup Only 5-step fulfillment pipeline

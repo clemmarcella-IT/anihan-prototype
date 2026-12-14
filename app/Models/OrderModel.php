@@ -54,9 +54,44 @@ class OrderModel extends Model
         return $this->hydrateOrderRows($builder->orderBy('o.created_at', 'DESC')->get()->getResultArray());
     }
 
-    public function getAllMunicipalOrders(string $statusFilter = 'all', string $q = ''): array
+    public function getPendingOrderCountsForFarmers(array $farmerIds): array
+    {
+        $farmerIds = array_values(array_unique(array_filter(array_map('intval', $farmerIds), static fn ($id) => $id > 0)));
+        if ($farmerIds === []) {
+            return [];
+        }
+
+        $counts = array_fill_keys($farmerIds, 0);
+        $rows = $this->db->table('orders o')
+            ->select('pl.farmer_id, COUNT(*) AS pending_order_count', false)
+            ->join('product_listings pl', 'pl.id = o.listing_id')
+            ->whereIn('pl.farmer_id', $farmerIds)
+            ->where('o.order_status', 'pending')
+            ->groupBy('pl.farmer_id')
+            ->get()
+            ->getResultArray();
+
+        foreach ($rows as $row) {
+            $counts[(int) $row['farmer_id']] = (int) $row['pending_order_count'];
+        }
+
+        return $counts;
+    }
+
+    public function getInProgressOrderCountForListing(int $listingId): int
+    {
+        return (int) $this->db->table('orders')
+            ->where('listing_id', $listingId)
+            ->whereIn('order_status', ['pending', 'accepted'])
+            ->countAllResults();
+    }
+
+    public function getAllMunicipalOrders(string $statusFilter = 'all', string $q = '', ?int $barangayId = null): array
     {
         $builder = $this->baseOrderQuery();
+        if ($barangayId !== null) {
+            $builder->where('pl.barangay_id', $barangayId);
+        }
         $this->applyStatusFilter($builder, $statusFilter);
         $this->applySearch($builder, $q);
         $builder->orderBy("CASE WHEN o.order_status = 'rejected' THEN 1 ELSE 0 END", 'ASC', false);

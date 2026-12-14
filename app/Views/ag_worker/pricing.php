@@ -2,7 +2,7 @@
   <div class="portal-hero hero-agworker">
     <div class="hero-badge">Agri-Worker Pricing Authority</div>
     <h1>Barangay-Based Product Pricing</h1>
-    <p>Set regulated product prices for <?= esc($user['barangay_name']) ?>. Agricultural products use price per kg or sack; for livestock, set the per-kilo price (farmers enter the livestock weight in kg); eggs use price per egg without weight measurement.</p>
+    <p>Set regulated product prices for <?= esc($user['barangay_name']) ?>. Crops can be priced per kilogram or sack; livestock is priced by liveweight per kilogram; eggs are priced per tray.</p>
     <div class="quick-actions">
       <button type="button" class="btn" style="background:#f0c060;color:#222;font-weight:800" onclick="openNewPriceModal()">+ Set Barangay Product Price</button>
       <a href="<?= site_url('ag-worker') ?>" class="btn">&larr; My Farmers</a>
@@ -63,13 +63,16 @@
                       <small style="display:block;color:var(--muted);font-size:11px"><?= esc($p['category_name']) ?></small>
                     </div>
                   </td>
-                  <td data-label="Method"><?= esc(pricing_method_label($p['pricing_method'])) ?></td>
+                  <td data-label="Method"><?= esc(pricing_method_label(resolve_pricing_method($p))) ?></td>
                   <td data-label="Rate">
-                    <?php if ($p['pricing_method'] === 'per_kg_liveweight'): ?>
+                    <?php if (resolve_pricing_method($p) === 'per_kg_liveweight'): ?>
                       <strong style="color:var(--green)"><?= format_php((float) $p['unit_price']) ?> / kg</strong>
                       <small style="display:block;color:var(--ink2);font-size:11px">
-                        Farmer sets livestock weight (kg) per listing
+                        Live animal weight is entered per listing
                       </small>
+                    <?php elseif (resolve_pricing_method($p) === 'per_egg'): ?>
+                      <?php $trayPrice = ($p['unit_label'] === 'egg') ? (float) $p['unit_price'] * eggs_per_tray() : (float) $p['unit_price']; ?>
+                      <strong style="color:var(--green)"><?= format_php($trayPrice) ?> / tray</strong>
                     <?php else: ?>
                       <strong style="color:var(--green)"><?= format_php((float) $p['unit_price']) ?> / <?= esc($p['unit_label']) ?></strong>
                     <?php endif; ?>
@@ -115,20 +118,15 @@
             <label for="pmCategory">Category *</label>
             <select name="category_id" id="pmCategory" required onchange="syncMethodFromCat()">
               <?php foreach ($categories as $cat): ?>
-                <option value="<?= (int) $cat['id'] ?>" data-method="<?= esc($cat['default_pricing_method']) ?>">
-                  <?= esc(ucfirst($cat['product_type'])) ?> — <?= esc($cat['name']) ?>
+                <option value="<?= (int) $cat['id'] ?>" data-type="<?= esc($cat['product_type']) ?>" data-method="<?= esc($cat['default_pricing_method']) ?>">
+                  <?= esc(ucfirst($cat['product_type'])) ?>
                 </option>
               <?php endforeach; ?>
             </select>
           </div>
           <div class="form-group">
             <label for="pmMethod">Pricing Method *</label>
-            <select name="pricing_method" id="pmMethod" required onchange="updatePricingFormFields()">
-              <option value="per_kg">Agricultural Product (Per kg)</option>
-              <option value="per_sack">Agricultural Product (Per sack)</option>
-              <option value="per_kg_liveweight">Livestock (Price per kg — Farmer enters weight)</option>
-              <option value="per_egg">Eggs (Per egg — no weight)</option>
-            </select>
+            <select name="pricing_method" id="pmMethod" required onchange="updatePricingFormFields()"></select>
           </div>
         </div>
 
@@ -139,17 +137,13 @@
 
         <div class="form-group">
           <label for="pmPrice" id="pmPriceLbl">Price (PHP) *</label>
-          <input type="number" step="0.01" min="0.5" name="unit_price" id="pmPrice" required oninput="updatePricingPreview()">
+          <input type="number" step="0.01" min="0.5" name="unit_price" id="pmPrice" inputmode="decimal" data-numeric-input="decimal" required oninput="updatePricingPreview()">
         </div>
 
         <div id="pmPreview" style="background:var(--green-soft);border:1px solid #b3d9be;border-radius:8px;padding:10px 14px;font-size:12px;color:var(--green);font-weight:700;margin-bottom:14px">
           Enter unit price to preview automatic calculation.
         </div>
 
-        <div class="form-group">
-          <label for="pmDate">Effective Date *</label>
-          <input type="date" name="effective_date" id="pmDate" required value="<?= date('Y-m-d') ?>">
-        </div>
       </div>
       <div class="modal-foot">
         <button type="button" class="btn btn-secondary" data-close-modal>Cancel</button>
@@ -160,11 +154,37 @@
 </div>
 
 <script>
-  function syncMethodFromCat() {
+  var PRICING_METHODS_BY_TYPE = {
+    crop: [
+      { value: 'per_kg', label: 'Crop — Per kilogram' },
+      { value: 'per_sack', label: 'Crop — Per sack' }
+    ],
+    livestock: [
+      { value: 'per_kg_liveweight', label: 'Livestock — Liveweight per kilogram' }
+    ],
+    eggs: [
+      { value: 'per_egg', label: 'Eggs — Per tray' }
+    ]
+  };
+
+  function syncMethodFromCat(preferredMethod) {
     var sel = document.getElementById('pmCategory');
     var opt = sel.options[sel.selectedIndex];
-    if (opt && opt.getAttribute('data-method')) {
-      document.getElementById('pmMethod').value = opt.getAttribute('data-method');
+    var methodSelect = document.getElementById('pmMethod');
+    var methods = opt ? (PRICING_METHODS_BY_TYPE[opt.getAttribute('data-type')] || []) : [];
+    var defaultMethod = opt ? opt.getAttribute('data-method') : '';
+
+    methodSelect.innerHTML = '';
+    methods.forEach(function (method) {
+      var option = document.createElement('option');
+      option.value = method.value;
+      option.textContent = method.label;
+      methodSelect.appendChild(option);
+    });
+
+    var selectedMethod = preferredMethod || defaultMethod;
+    if (methods.some(function (method) { return method.value === selectedMethod; })) {
+      methodSelect.value = selectedMethod;
     }
     updatePricingFormFields();
   }
@@ -178,7 +198,7 @@
     } else if (method === 'per_sack') {
       lbl.textContent = 'Price per Sack (PHP/sack) *';
     } else if (method === 'per_egg') {
-      lbl.textContent = 'Price per Egg (PHP/egg) *';
+      lbl.textContent = 'Price per Tray (PHP/tray) *';
     } else {
       lbl.textContent = 'Price per Kilogram (PHP/kg) *';
     }
@@ -193,7 +213,7 @@
     if (method === 'per_kg_liveweight') {
       el.textContent = 'Livestock Per-Kilo Rate: ₱' + price.toLocaleString('en-PH') + '/kg (Farmer sets livestock weight in kg, and system calculates total price)';
     } else if (method === 'per_egg') {
-      el.textContent = 'Eggs Rate: ₱' + price.toLocaleString('en-PH') + ' per egg (weight not required)';
+      el.textContent = 'Eggs Rate: ₱' + price.toLocaleString('en-PH') + ' per tray';
     } else if (method === 'per_sack') {
       el.textContent = 'Agricultural Rate: ₱' + price.toLocaleString('en-PH') + ' per sack';
     } else {
@@ -204,10 +224,10 @@
   function openNewPriceModal() {
     document.getElementById('pmTitle').textContent = 'Set Barangay Product Price';
     document.getElementById('pmId').value = '0';
+    document.getElementById('pmCategory').selectedIndex = 0;
     document.getElementById('pmName').value = '';
     document.getElementById('pmPrice').value = '';
-    document.getElementById('pmDate').value = '<?= date('Y-m-d') ?>';
-    updatePricingFormFields();
+    syncMethodFromCat();
     openModal('priceModal');
   }
 
@@ -215,10 +235,11 @@
     document.getElementById('pmTitle').textContent = 'Edit Barangay Price — ' + p.product_name;
     document.getElementById('pmId').value = p.id;
     document.getElementById('pmCategory').value = p.category_id;
-    document.getElementById('pmMethod').value = p.pricing_method;
+    syncMethodFromCat(p.pricing_method);
     document.getElementById('pmName').value = p.product_name;
-    document.getElementById('pmPrice').value = p.unit_price;
-    document.getElementById('pmDate').value = p.effective_date;
+    document.getElementById('pmPrice').value = p.pricing_method === 'per_egg' && p.unit_label === 'egg'
+      ? Number(p.unit_price) * <?= eggs_per_tray() ?>
+      : p.unit_price;
     updatePricingFormFields();
     openModal('priceModal');
   }

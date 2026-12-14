@@ -21,8 +21,6 @@ $routes->group('supplier', ['filter' => 'auth:supplier'], static function (Route
     $routes->post('orders/cancel/(:num)', 'SupplierController::cancelOrder/$1');
     $routes->post('orders/confirm/(:num)', 'SupplierController::confirmPickup/$1');
     $routes->post('orders/rate/(:num)', 'SupplierController::rateOrder/$1');
-    $routes->get('chat', 'SupplierController::chat');
-    $routes->post('chat/send', 'SupplierController::sendMessage');
     $routes->get('account', 'SupplierController::account');
     $routes->post('account/update', 'SupplierController::updateAccount');
 });
@@ -32,13 +30,10 @@ $routes->group('farmer', ['filter' => 'auth:farmer'], static function (RouteColl
     $routes->get('/', 'FarmerController::index');
     $routes->get('sell', 'FarmerController::sell');
     $routes->post('sell/save', 'FarmerController::saveListing');
-    $routes->post('sell/toggle/(:num)', 'FarmerController::toggleListing/$1');
     $routes->post('sell/delete/(:num)', 'FarmerController::deleteListing/$1');
     $routes->get('orders', 'FarmerController::orders');
     $routes->post('orders/accept/(:num)', 'FarmerController::acceptOrder/$1');
     $routes->post('orders/reject/(:num)', 'FarmerController::rejectOrder/$1');
-    $routes->get('chat', 'FarmerController::chat');
-    $routes->post('chat/send', 'FarmerController::sendMessage');
     $routes->get('account', 'FarmerController::account');
     $routes->post('account/update', 'FarmerController::updateAccount');
 });
@@ -52,6 +47,8 @@ $routes->group('ag-worker', ['filter' => 'auth:ag_worker'], static function (Rou
     $routes->post('pricing/save', 'AgWorkerController::savePrice');
     $routes->post('pricing/delete/(:num)', 'AgWorkerController::deletePrice/$1');
     $routes->get('orders', 'AgWorkerController::orders');
+    $routes->post('orders/accept/(:num)', 'AgWorkerController::acceptOrder/$1');
+    $routes->post('orders/reject/(:num)', 'AgWorkerController::rejectOrder/$1');
     $routes->get('account', 'AgWorkerController::account');
     $routes->post('account/update', 'AgWorkerController::updateAccount');
 });
@@ -64,7 +61,7 @@ $routes->group('admin', ['filter' => 'auth:lgu_admin'], static function (RouteCo
     $routes->post('interventions/create', 'AdminController::triggerIntervention');
     $routes->get('accounts', 'AdminController::accounts');
     $routes->get('accounts/deleted', 'AdminController::deletedAccounts');
-    $routes->post('accounts/status/(:num)', 'AdminController::updateAccountStatus/$1');
+    $routes->get('accounts/(:segment)', 'AdminController::accountsByRole/$1');
     $routes->post('accounts/save', 'AdminController::saveAccount');
     $routes->post('accounts/delete/(:num)', 'AdminController::deleteAccount/$1');
     $routes->post('accounts/restore/(:num)', 'AdminController::restoreAccount/$1');

@@ -48,6 +48,49 @@ function showToast(msg, type) {
   }, 4200);
 }
 
+function sanitizeNumericInput(value, mode) {
+  if (mode === 'phone') return value.replace(/[^0-9+() -]/g, '');
+  if (mode === 'integer') return value.replace(/\D/g, '');
+
+  var sanitized = value.replace(/[^0-9.]/g, '');
+  var decimalIndex = sanitized.indexOf('.');
+  if (decimalIndex !== -1) {
+    sanitized = sanitized.slice(0, decimalIndex + 1) + sanitized.slice(decimalIndex + 1).replace(/\./g, '');
+  }
+  return sanitized;
+}
+
+document.addEventListener('beforeinput', function (event) {
+  var input = event.target;
+  if (!(input instanceof HTMLInputElement) || ! input.dataset.numericInput || ! event.inputType.startsWith('insert') || event.data === null || event.data.length > 1) {
+    return;
+  }
+
+  var mode = input.dataset.numericInput;
+  var allowedInput = mode === 'phone'
+    ? /^[0-9+() -]*$/.test(event.data)
+    : mode === 'integer'
+      ? /^\d*$/.test(event.data)
+      : /^[0-9.]*$/.test(event.data);
+  if (! allowedInput) event.preventDefault();
+}, true);
+
+document.addEventListener('input', function (event) {
+  var input = event.target;
+  if (!(input instanceof HTMLInputElement) || ! input.dataset.numericInput) return;
+
+  var value = input.value;
+  var sanitized = sanitizeNumericInput(value, input.dataset.numericInput);
+  if (value === sanitized) return;
+
+  var cursor = input.type === 'number' ? null : input.selectionStart;
+  var sanitizedCursor = cursor === null
+    ? null
+    : sanitizeNumericInput(value.slice(0, cursor), input.dataset.numericInput).length;
+  input.value = sanitized;
+  if (sanitizedCursor !== null) input.setSelectionRange(sanitizedCursor, sanitizedCursor);
+}, true);
+
 function startLiveClock() {
   var clockEls = document.querySelectorAll('[data-live-clock]');
   var dateEls = document.querySelectorAll('[data-live-date]');

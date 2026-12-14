@@ -16,7 +16,7 @@ class App extends BaseConfig
      *
      * E.g., http://example.com/
      */
-    public string $baseURL = 'http://10.0.32.39/anihan-prototype/';
+    public string $baseURL = 'http://localhost/anihan-prototype/';
 
     public function __construct()
     {

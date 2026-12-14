@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <title>A.N.I.H.A.N. — Agricultural Network for Innovative Harvest Allocation &amp; Navigation</title>
-  <meta name="description" content="A web-based agricultural coordination platform connecting Filipino farmers, agri-workers, and local suppliers through a centralized harvest marketplace.">
+  <meta name="description" content="A web-based agricultural coordination platform connecting Filipino farmers, agri-workers, and local customers through a centralized harvest marketplace.">
   <link rel="stylesheet" href="<?= base_url('css/styles.css?v=' . filemtime(FCPATH . 'css/styles.css')) ?>">
   <script src="<?= base_url('js/app.js?v=' . filemtime(FCPATH . 'js/app.js')) ?>" defer></script>
   <script id="root-url-shell" src="<?= base_url('js/root-url-shell.js?v=' . filemtime(FCPATH . 'js/root-url-shell.js')) ?>" defer></script>
@@ -132,8 +132,8 @@
         <?php if (! empty($user)): ?>
           <a href="<?= site_url(role_home_path($user['role_code'])) ?>" class="btn-land-join">Open Dashboard</a>
         <?php else: ?>
-          <button type="button" class="btn-land-login" onclick="openRoleLogin('farmer', false)">Log in</button>
-          <button type="button" class="btn-land-join" onclick="openRoleLogin('farmer', true)">Register</button>
+          <button type="button" class="btn-land-login" onclick="openRoleLogin('supplier', false)">Log in</button>
+          <button type="button" class="btn-land-join" onclick="openRoleLogin('supplier', true)">Register</button>
         <?php endif; ?>
       </div>
     </div>
@@ -146,13 +146,13 @@
       <div>
         <div class="hero-eyebrow">Isulan, Sultan Kudarat Agricultural Network</div>
         <h1 class="hero-h1">Good food.<br>Fairer prices.<br><span>Connected harvests.</span></h1>
-        <p class="hero-desc">A.N.I.H.A.N. connects Filipino farmers, barangay agri-workers, and local suppliers through a centralized harvest marketplace — with barangay-regulated pricing, listing selling periods, and direct Supplier Pickup.</p>
+        <p class="hero-desc">A.N.I.H.A.N. connects Filipino farmers, barangay agri-workers, and local customers through a centralized harvest marketplace — with barangay-regulated pricing, listing selling periods, and direct customer pickup.</p>
         <div class="hero-cta">
-          <button type="button" class="btn btn-lg" style="background:#f0c060;color:#3a2800;font-weight:800" onclick="openRoleLogin('supplier', true)">Register as Supplier</button>
-          <button type="button" class="btn btn-lg" style="background:rgba(255,255,255,.15);color:#fff;border:1.5px solid rgba(255,255,255,.4)" onclick="openRoleLogin('farmer', false)">Sign In</button>
+          <button type="button" class="btn btn-lg" style="background:#f0c060;color:#3a2800;font-weight:800" onclick="openRoleLogin('supplier', true)">Register</button>
+          <button type="button" class="btn btn-lg" style="background:rgba(255,255,255,.15);color:#fff;border:1.5px solid rgba(255,255,255,.4)" onclick="openRoleLogin('supplier', false)">Sign In</button>
         </div>
         <div class="hero-stats">
-          <div class="hero-stat-item"><strong><?= (int) ($farmerCount + $supplierCount) ?>+</strong><small>Active farmers &amp; suppliers</small></div>
+          <div class="hero-stat-item"><strong><?= (int) ($farmerCount + $supplierCount) ?>+</strong><small>Active farmers &amp; customers</small></div>
           <div class="hero-stat-item"><strong><?= (int) $activeCount ?> Live</strong><small>Active harvest listings</small></div>
           <div class="hero-stat-item"><strong>Pickup Only</strong><small>Direct farm-gate collection</small></div>
         </div>
@@ -173,7 +173,7 @@
               &bull; <?= (int) $item['available_qty'] ?> available
             </div>
             <div class="hero-card-badges">
-              <span class="hc-badge hc-g">Supplier Pickup Only</span>
+              <span class="hc-badge hc-g">Customer Pickup Only</span>
               <span class="hc-badge hc-gold">Order Limit: <?= (int) $item['min_order_qty'] ?>&ndash;<?= (int) $item['max_order_qty'] ?> <?= esc($item['unit_label']) ?></span>
             </div>
           </div>
@@ -187,19 +187,19 @@
       <div class="section-head">
         <div class="eyebrow">Platform Capabilities</div>
         <h2>Project Objectives of A.N.I.H.A.N.</h2>
-        <p>Built for Filipino agriculture with normalized barangay pricing, selling periods, order quantity limits, and Supplier Pickup coordination.</p>
+        <p>Built for Filipino agriculture with normalized barangay pricing, selling periods, order quantity limits, and customer pickup coordination.</p>
       </div>
       <div class="obj-box">
         <div class="obj-header">
           <h3>General Objective</h3>
-          <p>To streamline the local produce supply chain by connecting farmers, barangay agri-workers, and verified suppliers through a centralized marketplace with fair barangay pricing and direct farm-gate pickup.</p>
+          <p>To streamline the local produce supply chain by connecting farmers, barangay agri-workers, and verified customers through a centralized marketplace with fair barangay pricing and direct farm-gate pickup.</p>
         </div>
         <div class="obj-body">
           <ul class="obj-list">
             <li class="obj-item"><span class="obj-num">01</span><div><strong>Barangay-Based Pricing &amp; Automatic Total Calculation</strong><p>Agri-Workers set product prices per barangay. Agricultural crops calculate by kg or sack, livestock calculates automatically from liveweight (kg) &times; price/kg, and eggs calculate per egg without weight measurement.</p></div></li>
             <li class="obj-item"><span class="obj-num">02</span><div><strong>Inclusive Assistance for Low-Literacy Farmers</strong><p>Agri-Workers register low-literacy farmers, manage barangay pricing, and assist with harvest listings using secure Pass Codes.</p></div></li>
             <li class="obj-item"><span class="obj-num">03</span><div><strong>Automated Selling Period Management</strong><p>Every product listing specifies start and end selling dates. Expired listings automatically close and leave active marketplace displays.</p></div></li>
-            <li class="obj-item"><span class="obj-num">04</span><div><strong>Supplier Pickup Only &amp; Farmer Order Control</strong><p>Suppliers select a preferred pickup date and collect directly from the farm gate, while farmers accept or reject orders on pickup review.</p></div></li>
+            <li class="obj-item"><span class="obj-num">04</span><div><strong>Customer Pickup &amp; Farmer Order Control</strong><p>Customers select a preferred pickup date and collect directly from the farm gate, while farmers accept or reject orders on pickup review.</p></div></li>
           </ul>
         </div>
       </div>
@@ -219,17 +219,16 @@
           <div class="user-card-body">
             <div class="role-label">Farmer / Grower</div>
             <h3>Magsasaka — Sell Your Harvest</h3>
-            <p>Post crops, livestock, and eggs with min/max order limits and selling dates. Accept or reject supplier pickup orders.</p>
-            <button type="button" class="btn btn-primary login-role-btn" onclick="openRoleLogin('farmer', false)">Log in as Farmer</button>
+            <p>Agri-Workers create farmer accounts and assist with listings, orders, and account access.</p>
           </div>
         </div>
         <div class="user-card">
-          <img class="user-card-photo" src="https://images.unsplash.com/photo-1542838132-92c53300491e?w=600&q=80" alt="Supplier" loading="lazy">
+          <img class="user-card-photo" src="https://images.unsplash.com/photo-1542838132-92c53300491e?w=600&q=80" alt="Customer" loading="lazy">
           <div class="user-card-body">
-            <div class="role-label">Supplier</div>
-            <h3>Supplier — Direct Farm Pickup</h3>
+            <div class="role-label">Customer</div>
+            <h3>Customer — Direct Farm Pickup</h3>
             <p>Browse active barangay harvests, respect min/max order limits, choose a preferred pickup date, and collect directly from farmers.</p>
-            <button type="button" class="btn btn-primary login-role-btn" onclick="openRoleLogin('supplier', false)">Log in as Supplier</button>
+            <button type="button" class="btn btn-primary login-role-btn" onclick="openRoleLogin('supplier', false)">Log in as Customer</button>
           </div>
         </div>
         <div class="user-card">
@@ -246,7 +245,7 @@
           <div class="user-card-body">
             <div class="role-label">LGU Agriculture Office</div>
             <h3>LGU Admin — Surveillance</h3>
-            <p>Approve accounts, monitor 3 predictive over-harvest graphs, and supervise municipal supplier pickup distribution.</p>
+            <p>Create Agri-Worker accounts for their assigned barangays, monitor 3 predictive over-harvest graphs, and supervise municipal customer pickup distribution.</p>
             <button type="button" class="btn btn-primary login-role-btn" onclick="openRoleLogin('lgu_admin', false)">Log in as LGU Admin</button>
           </div>
         </div>
@@ -268,8 +267,8 @@
         </div>
         <div class="hiw-step">
           <div class="hiw-num">2</div>
-          <h3>Suppliers Order for Pickup</h3>
-          <p>Suppliers select quantities within min/max limits, pick a preferred pickup date, and get automatic total price calculation.</p>
+          <h3>Customers Order for Pickup</h3>
+          <p>Customers select quantities within min/max limits, pick a preferred pickup date, and get automatic total price calculation.</p>
         </div>
         <div class="hiw-step">
           <div class="hiw-num">3</div>
@@ -283,17 +282,16 @@
   <section class="cta-section">
     <div class="section-wrap">
       <h2>Ready to Join the Network?</h2>
-      <p style="opacity:.9;margin-bottom:24px">Connect farmers, barangay agri-workers, and verified suppliers across all 17 barangays of Isulan, Sultan Kudarat.</p>
+      <p style="opacity:.9;margin-bottom:24px">Connect farmers, barangay agri-workers, and verified customers across all 17 barangays of Isulan, Sultan Kudarat.</p>
       <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
-        <button type="button" class="btn btn-lg" style="background:#f0c060;color:#3a2800;font-weight:800" onclick="openRoleLogin('farmer', true)">Register as Farmer</button>
-        <button type="button" class="btn btn-lg" style="background:rgba(255,255,255,.15);color:#fff;border:1.5px solid rgba(255,255,255,.45)" onclick="openRoleLogin('supplier', true)">Register as Supplier</button>
+        <button type="button" class="btn btn-lg" style="background:#f0c060;color:#3a2800;font-weight:800" onclick="openRoleLogin('supplier', true)">Register as Customer</button>
       </div>
     </div>
   </section>
 
   <footer>
     <strong>A.N.I.H.A.N.</strong> — Agricultural Network for Innovative Harvest Allocation &amp; Navigation<br>
-    <span>Built for Filipino farmers, agri-workers, suppliers, and local agriculture offices. &copy; 2026</span>
+    <span>Built for Filipino farmers, agri-workers, customers, and local agriculture offices. &copy; 2026</span>
   </footer>
 
   <!-- AUTH MODAL -->
@@ -404,32 +402,9 @@
           <button type="button" class="auth-tab" id="tabReg" onclick="setAuthMode('register')">Registration</button>
         </div>
 
-        <div class="role-picker" id="rolePicker">
-          <label class="role-choice active" id="rc-farmer" onclick="selectRole('farmer')">
-            <input type="radio" name="role_ui" value="farmer" checked>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22V12"/><path d="M12 16c-5 0-8-2.5-8-6.5 4.5 0 7.5 2 8 6.5Z"/><path d="M12 12c.5-4.5 3.5-7 8-7 0 4-3 7-8 7Z"/></svg>
-            <strong>Farmer</strong>
-          </label>
-          <label class="role-choice" id="rc-supplier" onclick="selectRole('supplier')">
-            <input type="radio" name="role_ui" value="supplier">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/></svg>
-            <strong>Supplier</strong>
-          </label>
-          <label class="role-choice" id="rc-ag_worker" onclick="selectRole('ag_worker')">
-            <input type="radio" name="role_ui" value="ag_worker">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
-            <strong>Agri-Worker</strong>
-          </label>
-          <label class="role-choice" id="rc-lgu_admin" onclick="selectRole('lgu_admin')">
-            <input type="radio" name="role_ui" value="lgu_admin">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/></svg>
-            <strong>LGU Admin</strong>
-          </label>
-        </div>
-
         <form id="authForm" method="post" action="<?= site_url('auth/login') ?>">
           <?= csrf_field() ?>
-          <input type="hidden" name="role_code" id="authRoleCode" value="farmer">
+          <input type="hidden" name="role_code" id="authRoleCode" value="supplier">
 
           <div class="form-group hidden" id="nameGroup">
             <label for="authName">Full Name</label>
@@ -451,38 +426,30 @@
 
           <div id="regBlock" class="hidden">
             <div style="background:#fdfbf7;border:1.5px solid var(--border);border-radius:10px;padding:12px;margin-bottom:12px">
-              <div style="font-size:12px;font-weight:700;margin-bottom:8px;color:var(--ink)">Address / Isulan Barangay Location</div>
+              <div style="font-size:12px;font-weight:700;margin-bottom:8px;color:var(--ink)">Address</div>
               <div class="form-row">
                 <div class="form-group" style="margin-bottom:8px">
-                  <label>Purok / Street</label>
-                  <input type="text" name="purok" id="authPurok" placeholder="e.g. Purok 4">
+                  <label for="authPurok">Purok *</label>
+                  <input type="text" name="purok" id="authPurok" placeholder="Enter your purok or street" maxlength="60">
                 </div>
                 <div class="form-group" style="margin-bottom:8px">
-                  <label>Barangay (Isulan Only)</label>
-                  <select name="barangay_id" id="authBarangay">
-                    <?php foreach ($barangays as $b): ?>
-                      <option value="<?= (int) $b['id'] ?>"><?= esc($b['barangay_name']) ?></option>
-                    <?php endforeach; ?>
-                  </select>
+                  <label for="authBarangay">Barangay *</label>
+                  <input type="text" name="barangay" id="authBarangay" placeholder="Enter your barangay" maxlength="60">
                 </div>
                 <div class="form-group" style="margin-bottom:8px">
-                  <label>Municipality</label>
-                  <input type="text" name="municipality" id="authMunicipality" value="Isulan" readonly style="background:var(--cream)">
+                  <label for="authMunicipality">Municipality *</label>
+                  <input type="text" name="municipality" id="authMunicipality" placeholder="Enter your municipality" maxlength="60">
                 </div>
                 <div class="form-group" style="margin-bottom:8px">
-                  <label>Province</label>
-                  <input type="text" name="province" id="authProvince" value="Sultan Kudarat" readonly style="background:var(--cream)">
+                  <label for="authProvince">Province *</label>
+                  <input type="text" name="province" id="authProvince" placeholder="Enter your province" maxlength="60">
                 </div>
               </div>
-            </div>
-            <div class="form-group">
-              <label for="authNote">RSBSA / Business Note (optional)</label>
-              <input type="text" name="notes" id="authNote" placeholder="e.g. RSBSA #03-49-08-004 or Market Stall">
             </div>
           </div>
 
           <div style="background:var(--cream);border:1px solid var(--border);border-radius:8px;padding:8px 12px;font-size:11px;color:var(--muted);margin-bottom:12px">
-            Demo accounts: <strong>juan@anihan.ph</strong> (Farmer), <strong>maria@anihan.ph</strong> (Supplier), <strong>enrique@anihan.ph</strong> (Agri-Worker) — password: <code>password123</code> | <strong>admin@anihan.ph</strong> — password: <code>admin123</code>
+            Demo accounts: <strong>maria@anihan.ph</strong> (Customer), <strong>enrique@anihan.ph</strong> (Agri-Worker) — password: <code>password123</code> | <strong>admin@anihan.ph</strong> — password: <code>admin123</code>
           </div>
 
           <button class="btn btn-primary btn-full btn-lg" type="submit" id="authSubmitBtn">Log in &amp; Open Dashboard</button>
@@ -494,39 +461,33 @@
   <div id="toastEl" class="toast-notif"></div>
 
   <script>
-    var DEMO_CREDS = {
-      farmer:    { email: 'juan@anihan.ph',    pass: 'password123', muni: 'Isulan' },
-      supplier:  { email: 'maria@anihan.ph',   pass: 'password123', muni: 'Isulan' },
-      ag_worker: { email: 'enrique@anihan.ph', pass: 'password123', muni: 'Isulan' },
-      lgu_admin: { email: 'admin@anihan.ph',   pass: 'admin123',    muni: 'Isulan' }
-    };
-
     var _authMode = 'login';
-    var _selectedRole = 'farmer';
+    var _selectedRole = 'supplier';
 
     function openRoleLogin(role, isRegister) {
       setAuthMode(isRegister ? 'register' : 'login');
-      selectRole(isRegister && role === 'lgu_admin' ? 'farmer' : (role || 'farmer'));
+      selectRole(isRegister ? 'supplier' : (role || 'supplier'));
       openModal('authModal');
     }
 
     function setAuthMode(mode) {
       _authMode = mode;
       var isReg = mode === 'register';
-      document.getElementById('rolePicker').style.display = isReg ? 'grid' : 'none';
       document.getElementById('tabLogin').classList.toggle('active', !isReg);
       document.getElementById('tabReg').classList.toggle('active', isReg);
       document.getElementById('nameGroup').classList.toggle('hidden', !isReg);
       document.getElementById('regBlock').classList.toggle('hidden', !isReg);
       document.getElementById('authName').required = isReg;
+      ['authPurok', 'authBarangay', 'authMunicipality', 'authProvince'].forEach(function (id) {
+        document.getElementById(id).required = isReg;
+      });
       document.getElementById('authRoleCode').value = isReg ? _selectedRole : '';
-      document.getElementById('rc-lgu_admin').style.display = isReg ? 'none' : 'block';
       document.getElementById('authModalTitle').textContent = isReg ? 'Account Registration' : 'Log in to Your Account';
       document.getElementById('authSubmitBtn').textContent = isReg ? 'Complete Registration' : 'Log in & Open Dashboard';
       document.getElementById('authForm').action = isReg ? '<?= site_url('auth/register') ?>' : '<?= site_url('auth/login') ?>';
 
-      if (isReg && _selectedRole === 'lgu_admin') {
-        selectRole('farmer');
+      if (isReg && _selectedRole !== 'supplier') {
+        selectRole('supplier');
       } else {
         updateDemoInputs();
       }
@@ -535,17 +496,12 @@
     function selectRole(role) {
       _selectedRole = role;
       document.getElementById('authRoleCode').value = _authMode === 'register' ? role : '';
-      document.querySelectorAll('.role-choice').forEach(function (el) { el.classList.remove('active'); });
-      var target = document.getElementById('rc-' + role);
-      if (target) target.classList.add('active');
       updateDemoInputs();
     }
 
     function updateDemoInputs() {
       var emailEl = document.getElementById('authEmail');
       var passEl = document.getElementById('authPass');
-      var muniEl = document.getElementById('authMunicipality');
-      var cfg = DEMO_CREDS[_selectedRole] || DEMO_CREDS.farmer;
 
       emailEl.value = '';
       passEl.value = '';
@@ -553,7 +509,6 @@
         emailEl.placeholder = 'Enter your email or mobile number';
       } else {
         emailEl.placeholder = 'Enter your email or mobile number';
-        if (muniEl) muniEl.value = cfg.muni;
       }
     }
 

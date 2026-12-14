@@ -8,12 +8,12 @@
 2. **Order Quantity Limits**: Configurable minimum (`min_order_qty`) and maximum (`max_order_qty`) order limits per listing, enforced both in the order modal and server-side in `SupplierController::placeOrder()`.
 3. **Supplier Terminology**: Unified across routes (`/supplier/*`), controllers, models, views, and normalized database tables (`supplier_profiles`, `orders.supplier_id`).
 4. **Agri-Worker Farmer Management & Assisted Mode**: Agri-Workers register farmers with low literacy levels (`is_low_tech = 1`, generated Pass Code, LGU Admin approval workflow) and can switch into Assisted Farmer Mode to manage listings/orders on a farmer's behalf.
-5. **Product Listing Selling Periods & Auto-Closure**: Listings define `selling_start_date` and `selling_end_date`. Expired listings (`selling_end_date < CURDATE()`) are automatically closed (`status = 'closed'`) and excluded from active marketplace queries via `ListingModel::closeExpiredListings()` and `php spark listings:close-expired`.
+5. **Product Listing Selling Periods & Auto-Deactivation**: Listings define `selling_start_date` and `selling_end_date`. Expired or out-of-stock listings are deactivated (`status = 'inactive'`) only when no orders are pending or accepted, then excluded from the active marketplace via `ListingModel::closeExpiredListings()` and `php spark listings:close-expired`.
 6. **Barangay-Based Pricing & Automatic Price Calculation**:
    - **Agricultural Products (`per_kg` / `per_sack`)**: `total = quantity × unit_price`
    - **Livestock (`per_kg_liveweight`)**: `total = quantity × livestock_weight_kg × unit_price`
    - **Eggs (`per_egg`)**: `total = quantity × unit_price` (no weight measurement required)
-7. **Preferred Pickup Date & Farmer Accept/Reject**: Suppliers select a `preferred_pickup_date` when placing orders; farmers can accept or reject orders (rejected orders restore available stock).
+7. **Preferred Pickup Date & Farmer Accept/Reject**: Customers select a `preferred_pickup_date` when placing orders. Pending orders reserve quantity from further ordering while displayed stock remains unchanged; stock is deducted when the farmer accepts, and rejection or cancellation releases the reservation.
 8. **Supplier Pickup Only**: Fulfillment is strictly `Supplier Pickup` at the farm gate; delivery options are excluded.
 
 ## Database Setup (Normalized 3NF MySQL Schema)

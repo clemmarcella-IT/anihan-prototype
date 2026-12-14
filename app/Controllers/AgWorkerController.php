@@ -18,9 +18,13 @@ class AgWorkerController extends BaseController
         }
         $userModel = new UserModel();
         $listingModel = new ListingModel();
+        $orderModel = new OrderModel();
 
-        $statusFilter = (string) ($this->request->getGet('status') ?? 'all');
         $q = trim((string) ($this->request->getGet('q') ?? ''));
+        $orderFilter = (string) ($this->request->getGet('order_filter') ?? 'all');
+        if (! in_array($orderFilter, ['all', 'pending'], true)) {
+            $orderFilter = 'all';
+        }
         $barangayId = (int) ($user['barangay_id'] ?? 0);
 
         $farmerFilters = [
@@ -31,21 +35,23 @@ class AgWorkerController extends BaseController
         $allMyFarmers = $userModel->getAllAccounts($farmerFilters);
 
         $filteredFilters = $farmerFilters;
-        if ($statusFilter !== 'all') {
-            $filteredFilters['status'] = $statusFilter;
-        }
         if ($q !== '') {
             $filteredFilters['q'] = $q;
         }
         $filteredFarmers = $userModel->getAllAccounts($filteredFilters);
 
+        $pendingOrderCounts = $orderModel->getPendingOrderCountsForFarmers(array_column($allMyFarmers, 'id'));
         foreach ($filteredFarmers as &$f) {
             $f['listing_count'] = count($listingModel->getListingsByFarmer((int) $f['id']));
+            $f['pending_order_count'] = $pendingOrderCounts[(int) $f['id']] ?? 0;
         }
         unset($f);
-
-        $activeFarmers = array_filter($allMyFarmers, fn ($f) => $f['status'] === 'active');
-        $pendingFarmers = array_filter($allMyFarmers, fn ($f) => $f['status'] === 'pending_approval');
+        if ($orderFilter === 'pending') {
+            $filteredFarmers = array_values(array_filter(
+                $filteredFarmers,
+                static fn ($farmer) => $farmer['pending_order_count'] > 0
+            ));
+        }
 
         $totalListings = 0;
         foreach ($allMyFarmers as $f) {
@@ -57,11 +63,10 @@ class AgWorkerController extends BaseController
             'activeNav'      => 'farmers',
             'allMyFarmers'   => $allMyFarmers,
             'farmers'        => $filteredFarmers,
-            'activeCount'    => count($activeFarmers),
-            'pendingCount'   => count($pendingFarmers),
             'totalListings'  => $totalListings,
-            'statusFilter'   => $statusFilter,
             'q'              => $q,
+            'orderFilter'    => $orderFilter,
+            'totalPendingOrders' => array_sum($pendingOrderCounts),
         ]);
     }
 
@@ -79,8 +84,6 @@ class AgWorkerController extends BaseController
         $purok = trim((string) $this->request->getPost('purok_street'));
         $barangayId = (int) ($user['barangay_id'] ?? 0);
         $commodities = trim((string) $this->request->getPost('commodities'));
-        $rsbsa = trim((string) $this->request->getPost('rsbsa_number'));
-        $notes = trim((string) $this->request->getPost('notes'));
 
         if ($fullName === '' || $mobile === '') {
             return redirect()->back()->with('error', 'Farmer full name and mobile number are required.');
@@ -95,8 +98,6 @@ class AgWorkerController extends BaseController
         $passCode = (string) random_int(100000, 999999);
         $email = strtolower(preg_replace('/[^a-z0-9]/i', '', $fullName)) . random_int(10, 99) . '@anihan.ph';
 
-        $fullNote = ($commodities !== '' ? "Commodities: {$commodities}. " : '') . ($notes ?: 'Low-tech grower assisted by Agri-Worker');
-
         $userModel->createUserWithProfile([
             'user_code'             => $userCode,
             'role_id'               => $roleId,
@@ -108,18 +109,17 @@ class AgWorkerController extends BaseController
             'avatar_url'            => 'https://images.unsplash.com/photo-1595211877493-41a4e5f236b3?w=200&q=80',
             'barangay_id'           => $barangayId,
             'purok_street'          => $purok ?: 'Purok 1',
-            'status'                => 'pending_approval',
+            'status'                => 'active',
             'is_low_tech'           => 1,
             'registered_by_user_id' => (int) $user['id'],
-            'notes'                 => $fullNote,
+            'notes'                 => $commodities !== '' ? "Commodities: {$commodities}" : null,
         ], [
             'farm_name'        => $fullName . "'s Farmstead",
-            'rsbsa_number'     => $rsbsa ?: null,
             'pickup_landmarks' => $purok,
         ]);
 
         return redirect()->to(site_url('ag-worker'))
-            ->with('success', "Low-tech farmer account for {$fullName} (Pass Code: {$passCode}) created and submitted for LGU Admin approval.");
+            ->with('success', "Low-tech farmer account for {$fullName} (Pass Code: {$passCode}) created and ready to manage.");
     }
 
     public function assistFarmer(int $farmerId)
@@ -139,8 +139,11 @@ class AgWorkerController extends BaseController
             || (int) ($farmer['is_low_tech'] ?? 0) !== 1) {
             return redirect()->back()->with('error', 'Access denied: You can only assist low-literacy farmers in your assigned barangay.');
         }
-        if ($farmer['status'] !== 'active') {
-            return redirect()->back()->with('error', 'Only Active (LGU-approved) farmers can be assisted for product listings.');
+        if ($farmer['status'] === 'pending_approval') {
+            $userModel->update($farmerId, ['status' => 'active']);
+            $farmer['status'] = 'active';
+        } elseif ($farmer['status'] !== 'active') {
+            return redirect()->back()->with('error', 'This farmer account is not available for assisted listings.');
         }
 
         $this->session->set('ag_worker_backup', [
@@ -231,7 +234,7 @@ class AgWorkerController extends BaseController
             'pageTitle'   => 'Barangay Product Pricing — Agri-Worker — A.N.I.H.A.N.',
             'activeNav'   => 'pricing',
             'prices'      => $priceModel->getPricesWithDetails($barangayId, $productType, $q),
-            'categories'  => $priceModel->getCategories(),
+            'categories'  => $priceModel->getPricingTypeCategories(),
             'productType' => $productType,
             'q'           => $q,
         ]);
@@ -252,26 +255,32 @@ class AgWorkerController extends BaseController
         $pricingMethod = trim((string) $this->request->getPost('pricing_method'));
         $unitPrice = (float) $this->request->getPost('unit_price');
         $effectiveDate = trim((string) $this->request->getPost('effective_date')) ?: date('Y-m-d');
+        $category = $priceModel->findCategory($categoryId);
 
         if ($barangayId <= 0) {
             return redirect()->back()->with('error', 'Your Agri-Worker account must have an assigned barangay before setting prices.');
         }
-        if ($categoryId <= 0 || $productName === '' || $unitPrice <= 0) {
+        if (! $category || $productName === '' || $unitPrice <= 0) {
             return redirect()->back()->with('error', 'Category, product name, and a positive price are required.');
         }
 
-        if (! in_array($pricingMethod, ['per_kg', 'per_sack', 'per_kg_liveweight', 'per_egg'], true)) {
-            $pricingMethod = 'per_kg';
+        $allowedMethods = match ($category['product_type']) {
+            'crop'      => ['per_kg', 'per_sack'],
+            'livestock' => ['per_kg_liveweight'],
+            'eggs'      => ['per_egg'],
+            default     => [],
+        };
+        if (! in_array($pricingMethod, $allowedMethods, true)) {
+            return redirect()->back()->with('error', 'Choose a pricing method that matches the selected product category.');
         }
 
         $unitLabel = match ($pricingMethod) {
             'per_sack'          => 'sack',
             'per_kg_liveweight' => 'head',
-            'per_egg'           => 'egg',
+            'per_egg'           => 'tray',
             default             => 'kg',
         };
 
-        // For livestock, Agri-Worker sets the per-kilo price only; Farmer sets livestock weight (kg) per listing.
         $weightVal = null;
 
         $data = [
@@ -367,6 +376,103 @@ class AgWorkerController extends BaseController
         ]);
     }
 
+    public function acceptOrder(int $orderId)
+    {
+        $worker = $this->currentWorker();
+        if (! $worker) {
+            return redirect()->to(site_url('/'))->with('error', 'Your Agri-Worker account is no longer available.');
+        }
+
+        $orderModel = new OrderModel();
+        $order = $orderModel->getOrderWithDetails($orderId);
+        if (! $order || ! $this->workerCanManageOrder($worker, $order)) {
+            return redirect()->back()->with('error', 'Order not found in your assigned barangay.');
+        }
+        if ($order['order_status'] !== 'pending') {
+            return redirect()->back()->with('error', 'Only pending orders can be accepted.');
+        }
+
+        $database = \Config\Database::connect();
+        $database->transBegin();
+
+        $note = 'Agri-Worker accepted the order after contacting the farmer.';
+        $updated = $database->table('orders')
+            ->where('id', $orderId)
+            ->where('order_status', 'pending')
+            ->update([
+                'order_status'         => 'accepted',
+                'current_step'         => 3,
+                'farmer_decision_note' => $note,
+                'decided_at'           => date('Y-m-d H:i:s'),
+            ]);
+        if (! $updated || $database->affectedRows() !== 1) {
+            $database->transRollback();
+            return redirect()->back()->with('error', 'This order is no longer pending.');
+        }
+        $orderModel->addMessage($orderId, (int) $worker['id'], "Agri-Worker accepted Order #{$order['order_code']} for pickup on {$order['preferred_pickup_date']}. {$note}");
+        $database->transComplete();
+        if (! $database->transStatus()) {
+            return redirect()->back()->with('error', 'The order could not be accepted. Please try again.');
+        }
+
+        return redirect()->to(site_url('ag-worker/orders'))->with('success', "Order #{$order['order_code']} accepted.");
+    }
+
+    public function rejectOrder(int $orderId)
+    {
+        $worker = $this->currentWorker();
+        if (! $worker) {
+            return redirect()->to(site_url('/'))->with('error', 'Your Agri-Worker account is no longer available.');
+        }
+
+        $orderModel = new OrderModel();
+        $order = $orderModel->getOrderWithDetails($orderId);
+        if (! $order || ! $this->workerCanManageOrder($worker, $order)) {
+            return redirect()->back()->with('error', 'Order not found in your assigned barangay.');
+        }
+        if ($order['order_status'] !== 'pending') {
+            return redirect()->back()->with('error', 'Only pending orders can be rejected.');
+        }
+
+        $reason = trim((string) $this->request->getPost('decision_note')) ?: 'Agri-Worker rejected the order after reviewing it.';
+        $database = \Config\Database::connect();
+        $database->transBegin();
+        $database->table('orders')
+            ->where('id', $orderId)
+            ->where('order_status', 'pending')
+            ->update([
+                'order_status'         => 'rejected',
+                'farmer_decision_note' => $reason,
+                'decided_at'           => date('Y-m-d H:i:s'),
+            ]);
+        if ($database->affectedRows() !== 1) {
+            $database->transRollback();
+            return redirect()->back()->with('error', 'This order is no longer pending and cannot be rejected.');
+        }
+        if (! (new ListingModel())->releaseOrderStock((int) $order['listing_id'], (int) $order['quantity_ordered'])) {
+            $database->transRollback();
+            return redirect()->back()->with('error', 'The order was not rejected because its stock could not be restored.');
+        }
+        $orderModel->addMessage($orderId, (int) $worker['id'], "Agri-Worker rejected Order #{$order['order_code']}. Reason: {$reason}. Reserved quantity is available again.");
+        $database->transCommit();
+
+        if (! $database->transStatus()) {
+            return redirect()->back()->with('error', 'The order could not be rejected. Please try again.');
+        }
+
+        return redirect()->to(site_url('ag-worker/orders'))->with('success', "Order #{$order['order_code']} rejected; its quantity is available for ordering again.");
+    }
+
+    private function workerCanManageOrder(array $worker, array $order): bool
+    {
+        $farmer = (new UserModel())->getFullUserById((int) $order['farmer_id']);
+
+        return $farmer !== null
+            && $farmer['role_code'] === 'farmer'
+            && (int) ($farmer['is_low_tech'] ?? 0) === 1
+            && (int) ($farmer['barangay_id'] ?? 0) === (int) ($worker['barangay_id'] ?? 0);
+    }
+
     private function currentWorker(): ?array
     {
         $sessionUser = $this->currentUser();
@@ -375,7 +481,7 @@ class AgWorkerController extends BaseController
         }
 
         $worker = (new UserModel())->getFullUserById((int) $sessionUser['id']);
-        if (! $worker || $worker['role_code'] !== 'ag_worker') {
+        if (! $worker || $worker['role_code'] !== 'ag_worker' || $worker['status'] !== 'active') {
             return null;
         }
 

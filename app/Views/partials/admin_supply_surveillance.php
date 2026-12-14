@@ -10,18 +10,18 @@ $showCharts = $showCharts ?? true;
 <?php if ($showCharts): ?>
   <div class="graph-grid-3">
     <div class="graph-card">
-      <h3>Graph 1: Farmers Harvesting vs. Suppliers Buying</h3>
-      <p>Compares overlapping farmers' estimated harvest windows against distinct suppliers ordering each product.</p>
+      <h3>Graph 1: Farmers Harvesting vs. Customers Buying</h3>
+      <p>Compares overlapping farmers' estimated harvest windows against distinct customers ordering each product.</p>
       <canvas id="adminChartFarmersOverlap"></canvas>
     </div>
     <div class="graph-card">
       <h3>Graph 2: Supply Status Breakdown</h3>
-      <p>Products classified as Over-Supply, Low Supply, or Balanced from harvest dates and supplier demand.</p>
+      <p>Products classified as Over-Supply, Low Supply, or Balanced from harvest dates and customer demand.</p>
       <canvas id="adminChartStatusSplit"></canvas>
     </div>
     <div class="graph-card">
       <h3>Graph 3: Available Supply vs. Ordered Volume</h3>
-      <p>Combined unsold harvest across farmers vs. supplier order volume in current estimated date windows.</p>
+      <p>Combined unsold harvest across farmers vs. customer order volume in current estimated date windows.</p>
       <canvas id="adminChartSupplyDemand"></canvas>
     </div>
   </div>
@@ -30,8 +30,8 @@ $showCharts = $showCharts ?? true;
 <div class="panel">
   <div class="panel-head">
     <div>
-      <h2>Commodity Supply Status (Farmer Estimated Dates &amp; Supplier Buyers)</h2>
-      <small style="color:var(--muted);font-size:12px">Determined by overlapping farmer estimated harvest dates and how many suppliers order each product (more buyers = Low/Balanced; fewer buyers = Over-Supply).</small>
+      <h2>Commodity Supply Status (Farmer Estimated Dates &amp; Customer Buyers)</h2>
+      <small style="color:var(--muted);font-size:12px">Determined by overlapping farmer estimated harvest dates and how many customers order each product (more buyers = Low/Balanced; fewer buyers = Over-Supply).</small>
     </div>
     <div class="filter-tabs">
       <a href="<?= esc($baseFilterUrl . '?supply=all') ?>" class="filter-tab <?= $supplyFilter === 'all' ? 'active' : '' ?>">All (<?= (int) $counts['all'] ?>)</a>
@@ -50,7 +50,7 @@ $showCharts = $showCharts ?? true;
             <tr>
               <th>Commodity &amp; Barangay</th>
               <th>Estimated Harvest Dates</th>
-              <th>Farmers vs. Suppliers</th>
+              <th>Farmers vs. Customers</th>
               <th>Available / Ordered</th>
               <th>Supply Status</th>
               <th>Determination Basis</th>
@@ -75,9 +75,9 @@ $showCharts = $showCharts ?? true;
                   <strong><?= esc($item['selling_start_date']) ?></strong>
                   <small style="display:block;color:var(--muted);font-size:11px">to <?= esc($item['selling_end_date']) ?> (<?= (int) $item['days_left'] ?>d left)</small>
                 </td>
-                <td data-label="Farmers / Suppliers">
+                <td data-label="Farmers / Customers">
                   <strong><?= (int) $item['concurrent_farmers'] ?> farmer<?= (int) $item['concurrent_farmers'] !== 1 ? 's' : '' ?> harvesting</strong>
-                  <small style="display:block;color:var(--muted);font-size:11px"><?= (int) $item['concurrent_suppliers'] ?> supplier<?= (int) $item['concurrent_suppliers'] !== 1 ? 's' : '' ?> buying</small>
+                  <small style="display:block;color:var(--muted);font-size:11px"><?= (int) $item['concurrent_suppliers'] ?> customer<?= (int) $item['concurrent_suppliers'] !== 1 ? 's' : '' ?> buying</small>
                 </td>
                 <td data-label="Stock / Demand">
                   <strong><?= (int) $item['available_qty'] ?> / <?= (int) $item['total_qty'] ?> <?= esc($item['unit_label']) ?></strong>
@@ -110,7 +110,7 @@ $showCharts = $showCharts ?? true;
           labels: cd.labels,
           datasets: [
             { label: 'Farmers Harvesting', data: cd.farmers, backgroundColor: '#c0392b' },
-            { label: 'Suppliers Buying', data: cd.suppliers || [], backgroundColor: '#2563a8' }
+            { label: 'Customers Buying', data: cd.suppliers || [], backgroundColor: '#2563a8' }
           ]
         },
         options: {

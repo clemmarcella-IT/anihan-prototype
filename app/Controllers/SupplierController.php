@@ -24,7 +24,7 @@ class SupplierController extends BaseController
         $listings = $listingModel->getActiveMarketplaceListings();
 
         return $this->renderPortal('supplier/dashboard', [
-            'pageTitle'       => 'Supplier Dashboard — A.N.I.H.A.N.',
+            'pageTitle'       => 'Customer Dashboard — A.N.I.H.A.N.',
             'activeNav'       => 'dashboard',
             'activeOrders'    => $activeOrders,
             'completedCount'  => count($completedOrders),
@@ -102,6 +102,7 @@ class SupplierController extends BaseController
         }
 
         $minQty = (int) $listing['min_order_qty'];
+        $orderModel = new OrderModel();
         $maxAllowed = min((int) $listing['max_order_qty'], (int) $listing['available_qty']);
 
         if ((int) $listing['available_qty'] < $minQty) {
@@ -116,11 +117,27 @@ class SupplierController extends BaseController
         $weightKg = isset($listing['livestock_weight_kg']) ? (float) $listing['livestock_weight_kg'] : null;
         $totalAmount = calculate_order_total($listing['pricing_method'], $unitPrice, $weightKg, $qty);
 
-        $orderModel = new OrderModel();
         $orderCode = $orderModel->generateOrderCode();
 
         $db = \Config\Database::connect();
-        $db->transStart();
+        $db->transBegin();
+        $lockedListing = $db->query(
+            'SELECT available_qty, max_order_qty, min_order_qty FROM product_listings WHERE id = ? AND status = ? FOR UPDATE',
+            [$listingId, 'active']
+        )->getRowArray();
+        if (! $lockedListing) {
+            $db->transRollback();
+            return redirect()->back()->with('error', 'This product listing is no longer available.');
+        }
+        $maxAllowed = min((int) $lockedListing['max_order_qty'], (int) $lockedListing['available_qty']);
+        if (
+            $qty < (int) $lockedListing['min_order_qty']
+            || $qty > $maxAllowed
+            || ! $listingModel->reserveOrderStock($listingId, $qty)
+        ) {
+            $db->transRollback();
+            return redirect()->back()->with('error', 'The available quantity changed. Please refresh the marketplace and try again.');
+        }
 
         $orderModel->insert([
             'order_code'            => $orderCode,
@@ -131,23 +148,23 @@ class SupplierController extends BaseController
             'weight_kg_snapshot'    => $weightKg,
             'total_amount'          => $totalAmount,
             'preferred_pickup_date' => $pickupDate,
-            'pickup_notes'          => $pickupNotes ?: 'Supplier will pick up directly at farm gate.',
+            'pickup_notes'          => $pickupNotes ?: 'Customer will pick up directly at farm gate.',
             'fulfillment_method'    => 'Supplier Pickup',
             'order_status'          => 'pending',
             'current_step'          => 1,
         ]);
         $orderId = (int) $orderModel->getInsertID();
 
-        $newAvail = max(0, (int) $listing['available_qty'] - $qty);
-        $listingModel->update($listingId, ['available_qty' => $newAvail]);
-
         $orderModel->addMessage(
             $orderId,
             (int) $user['id'],
-            "Placed Supplier Pickup order #{$orderCode} for {$qty} {$listing['unit_label']} of {$listing['product_name']}. Preferred pickup date: {$pickupDate}. Note: " . ($pickupNotes ?: 'Farm gate pickup.')
+            "Placed customer pickup order #{$orderCode} for {$qty} {$listing['unit_label']} of {$listing['product_name']}. Preferred pickup date: {$pickupDate}. Note: " . ($pickupNotes ?: 'Farm gate pickup.')
         );
 
         $db->transComplete();
+        if (! $db->transStatus()) {
+            return redirect()->back()->with('error', 'The order could not be placed. Please try again.');
+        }
 
         return redirect()->to(site_url('supplier/orders'))
             ->with('success', "Order #{$orderCode} placed! Preferred pickup date: {$pickupDate}. Awaiting farmer confirmation.");
@@ -157,9 +174,20 @@ class SupplierController extends BaseController
     {
         $user = $this->currentUser();
         $statusFilter = (string) ($this->request->getGet('status') ?? 'all');
+        $validStatusFilters = ['all', 'pending', 'accepted', 'completed', 'rejected', 'cancelled'];
+        if (! in_array($statusFilter, $validStatusFilters, true)) {
+            $statusFilter = 'all';
+        }
 
         $orderModel = new OrderModel();
         $allOrders = $orderModel->getOrdersForSupplier((int) $user['id'], 'all');
+        $orderCounts = array_fill_keys($validStatusFilters, 0);
+        $orderCounts['all'] = count($allOrders);
+        foreach ($allOrders as $order) {
+            if (isset($orderCounts[$order['order_status']])) {
+                $orderCounts[$order['order_status']]++;
+            }
+        }
         $filteredOrders = $statusFilter === 'all'
             ? $allOrders
             : $orderModel->getOrdersForSupplier((int) $user['id'], $statusFilter);
@@ -170,6 +198,7 @@ class SupplierController extends BaseController
             'allOrders'      => $allOrders,
             'orders'         => $filteredOrders,
             'statusFilter'   => $statusFilter,
+            'orderCounts'    => $orderCounts,
         ]);
     }
 
@@ -177,8 +206,6 @@ class SupplierController extends BaseController
     {
         $user = $this->currentUser();
         $orderModel = new OrderModel();
-        $listingModel = new ListingModel();
-
         $order = $orderModel->getOrderWithDetails($orderId);
         if (! $order || (int) $order['supplier_id'] !== (int) $user['id']) {
             return redirect()->back()->with('error', 'Order not found.');
@@ -188,18 +215,27 @@ class SupplierController extends BaseController
         }
 
         $db = \Config\Database::connect();
-        $db->transStart();
-        $orderModel->update($orderId, ['order_status' => 'cancelled']);
-        $listing = $listingModel->find((int) $order['listing_id']);
-        if ($listing) {
-            $listingModel->update((int) $listing['id'], [
-                'available_qty' => (int) $listing['available_qty'] + (int) $order['quantity_ordered'],
-            ]);
+        $db->transBegin();
+        $db->table('orders')
+            ->where('id', $orderId)
+            ->where('order_status', 'pending')
+            ->where('current_step <=', 1)
+            ->update(['order_status' => 'cancelled']);
+        if ($db->affectedRows() !== 1) {
+            $db->transRollback();
+            return redirect()->back()->with('error', 'This order is no longer pending and cannot be cancelled.');
         }
-        $orderModel->addMessage($orderId, (int) $user['id'], "Order #{$order['order_code']} was cancelled by the supplier. Stock restored.");
-        $db->transComplete();
+        if (! (new ListingModel())->releaseOrderStock((int) $order['listing_id'], (int) $order['quantity_ordered'])) {
+            $db->transRollback();
+            return redirect()->back()->with('error', 'The order was not cancelled because its stock could not be restored.');
+        }
+        $orderModel->addMessage($orderId, (int) $user['id'], "Order #{$order['order_code']} was cancelled by the customer. The reserved quantity was returned to stock.");
+        $db->transCommit();
+        if (! $db->transStatus()) {
+            return redirect()->back()->with('error', 'The order could not be cancelled. Please try again.');
+        }
 
-        return redirect()->to(site_url('supplier/orders'))->with('success', "Order #{$order['order_code']} cancelled and stock restored.");
+        return redirect()->to(site_url('supplier/orders'))->with('success', "Order #{$order['order_code']} cancelled; stock restored.");
     }
 
     public function confirmPickup(int $orderId)
@@ -215,12 +251,19 @@ class SupplierController extends BaseController
             return redirect()->back()->with('error', 'The order must be accepted and ready for pickup first.');
         }
 
+        $db = \Config\Database::connect();
+        $db->transStart();
         $orderModel->update($orderId, [
             'order_status' => 'completed',
             'current_step' => 4,
             'completed_at' => date('Y-m-d H:i:s'),
         ]);
-        $orderModel->addMessage($orderId, (int) $user['id'], 'Supplier pickup confirmed! Products inspected and collected at farm gate.');
+        (new ListingModel())->finalizeAfterOrderCompletion((int) $order['listing_id']);
+        $orderModel->addMessage($orderId, (int) $user['id'], 'Customer pickup confirmed! Products inspected and collected at farm gate.');
+        $db->transComplete();
+        if (! $db->transStatus()) {
+            return redirect()->back()->with('error', 'Pickup could not be confirmed. Please try again.');
+        }
 
         return redirect()->to(site_url('supplier/orders'))->with('success', "Pickup confirmed for Order #{$order['order_code']}! You can now rate the product & farmer.");
     }
@@ -262,43 +305,6 @@ class SupplierController extends BaseController
         return redirect()->to(site_url('supplier/orders'))->with('success', 'Thank you! Your product and farmer ratings have been saved.');
     }
 
-    public function chat()
-    {
-        $user = $this->currentUser();
-        $orderModel = new OrderModel();
-        $orders = $orderModel->getOrdersForSupplier((int) $user['id']);
-        $activeOrderId = (int) ($this->request->getGet('order_id') ?: ($orders[0]['id'] ?? 0));
-        $activeOrder = $activeOrderId > 0 ? $orderModel->getOrderWithDetails($activeOrderId) : null;
-        if ($activeOrder && (int) $activeOrder['supplier_id'] !== (int) $user['id']) {
-            $activeOrder = null;
-        }
-        $messages = $activeOrder ? $orderModel->getOrderMessages((int) $activeOrder['id']) : [];
-
-        return $this->renderPortal('supplier/chat', [
-            'pageTitle'   => 'Messages & Farmer Chat — A.N.I.H.A.N.',
-            'activeNav'   => 'chat',
-            'orders'      => $orders,
-            'activeOrder' => $activeOrder,
-            'messages'    => $messages,
-        ]);
-    }
-
-    public function sendMessage()
-    {
-        $user = $this->currentUser();
-        $orderId = (int) $this->request->getPost('order_id');
-        $message = trim((string) $this->request->getPost('message'));
-
-        $orderModel = new OrderModel();
-        $order = $orderModel->getOrderWithDetails($orderId);
-        if (! $order || (int) $order['supplier_id'] !== (int) $user['id'] || $message === '') {
-            return redirect()->back()->with('error', 'Unable to send message.');
-        }
-
-        $orderModel->addMessage($orderId, (int) $user['id'], $message);
-        return redirect()->to(site_url('supplier/chat?order_id=' . $orderId));
-    }
-
     public function account()
     {
         $user = $this->currentUser();
@@ -308,7 +314,7 @@ class SupplierController extends BaseController
         $this->setCurrentUser($freshUser);
 
         return $this->renderPortal('supplier/account', [
-            'pageTitle' => 'Supplier Account & Weather — A.N.I.H.A.N.',
+            'pageTitle' => 'Customer Account & Weather — A.N.I.H.A.N.',
             'activeNav' => 'account',
             'profile'   => $freshUser,
             'barangays' => $locationModel->getAllBarangaysWithHierarchy(),
@@ -363,6 +369,6 @@ class SupplierController extends BaseController
         $updated = $userModel->getFullUserById((int) $user['id']);
         $this->setCurrentUser($updated);
 
-        return redirect()->to(site_url('supplier/account'))->with('success', 'Supplier profile updated!');
+        return redirect()->to(site_url('supplier/account'))->with('success', 'Customer profile updated!');
     }
 }

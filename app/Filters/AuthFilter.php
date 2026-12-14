@@ -29,6 +29,22 @@ class AuthFilter implements FilterInterface
                 return redirect()->to(site_url(role_home_path($user['role_code'] ?? '')))
                     ->with('error', 'You do not have access to that portal.');
             }
+
+            if (($user['role_code'] ?? '') === 'farmer' && in_array('farmer', $allowedRoles, true)) {
+                $backup = $session->get('ag_worker_backup');
+                $worker = ! empty($backup['id'])
+                    ? (new UserModel())->getFullUserById((int) $backup['id'])
+                    : null;
+
+                if (! $worker || $worker['role_code'] !== 'ag_worker'
+                    || $worker['status'] !== 'active'
+                    || (int) $worker['barangay_id'] !== (int) $user['barangay_id']
+                    || (int) ($user['is_low_tech'] ?? 0) !== 1) {
+                    $session->remove(['user', 'ag_worker_backup']);
+                    return redirect()->to(site_url('/'))
+                        ->with('error', 'Farmer accounts can only be accessed by an active Agri-Worker in their barangay.');
+                }
+            }
         }
 
         return null;

@@ -13,7 +13,7 @@
       <div class="panel-body">
         <div class="alert-banner alert-success">
           Farmer Rating: <?= render_stars_html((float) ($profile['farmer_rating_avg'] ?? 0)) ?>
-          <span>(<?= (int) ($profile['farmer_rating_count'] ?? 0) ?> supplier reviews)</span>
+          <span>(<?= (int) ($profile['farmer_rating_count'] ?? 0) ?> customer reviews)</span>
         </div>
 
         <form method="post" action="<?= site_url('farmer/account/update') ?>" enctype="multipart/form-data">
@@ -37,10 +37,6 @@
               <label for="fFarm">Farmstead Name</label>
               <input type="text" id="fFarm" name="farm_name" value="<?= esc($profile['farm_name'] ?? '') ?>">
             </div>
-            <div class="form-group">
-              <label for="fRsbsa">RSBSA Number</label>
-              <input type="text" id="fRsbsa" name="rsbsa_number" value="<?= esc($profile['rsbsa_number'] ?? '') ?>">
-            </div>
           </div>
           <div class="form-row">
             <div class="form-group">
@@ -49,7 +45,7 @@
             </div>
             <div class="form-group">
               <label for="fPhone">Mobile Number</label>
-              <input type="text" id="fPhone" name="mobile_number" value="<?= esc($profile['mobile_number']) ?>" required>
+              <input type="tel" id="fPhone" name="mobile_number" value="<?= esc($profile['mobile_number']) ?>" inputmode="tel" pattern="[0-9+() -]*" data-numeric-input="phone" required>
             </div>
           </div>
           <div class="form-row">
@@ -86,20 +82,20 @@
     </div>
 
     <div class="panel">
-      <div class="panel-head"><h2>Recent Supplier Reviews</h2></div>
+      <div class="panel-head"><h2>Recent Customer Reviews</h2></div>
       <div class="panel-body">
         <?php if (empty($reviews)): ?>
-          <p style="color:var(--muted);font-size:13px">No supplier reviews yet.</p>
+          <p style="color:var(--muted);font-size:13px">No customer reviews yet.</p>
         <?php else: ?>
           <div class="table-wrap">
             <table class="data-table mobile-cards-table">
               <thead>
-                <tr><th>Supplier &amp; Product</th><th>Date</th><th>Ratings</th><th>Comment</th></tr>
+                <tr><th>Customer &amp; Product</th><th>Date</th><th>Ratings</th><th>Comment</th></tr>
               </thead>
               <tbody>
                 <?php foreach ($reviews as $rev): ?>
                   <tr>
-                    <td data-label="Supplier & Product">
+                    <td data-label="Customer & Product">
                       <strong><?= esc($rev['supplier_name']) ?></strong>
                       <small style="display:block;color:var(--muted)"><?= esc($rev['product_name']) ?></small>
                     </td>

@@ -1,6 +1,6 @@
 <div class="page-wrap">
   <div class="portal-hero hero-farmer">
-    <div class="hero-badge">Farm Inventory &bull; Supplier Pickup Only</div>
+    <div class="hero-badge">Farm Inventory &bull; Customer Pickup Only</div>
     <h1>My Farm Listings &amp; Selling Periods</h1>
     <p>Barangay prices are set by your Agri-Worker for <strong><?= esc($user['barangay_name']) ?></strong>. Set order limits for crops and eggs, and selling start/end dates. Livestock orders are limited by available head count. Expired listings close automatically.</p>
     <div class="quick-actions">
@@ -28,22 +28,26 @@
         <div class="table-wrap">
           <table class="data-table mobile-cards-table">
             <thead>
-              <tr><th>Product</th><th>Type</th><th>Barangay Price</th></tr>
+              <tr><th>Product</th><th>Type</th><th>Pricing Method</th><th>Barangay Price</th></tr>
             </thead>
             <tbody>
               <?php foreach ($barangayPrices as $bp): ?>
+                <?php $bpMethod = resolve_pricing_method($bp); ?>
                 <tr>
                   <td data-label="Product"><strong><?= esc($bp['product_name']) ?></strong></td>
                   <td data-label="Type"><span class="cat-tag cat-<?= esc($bp['product_type']) ?>"><?= esc(ucfirst($bp['product_type'])) ?></span></td>
+                  <td data-label="Pricing Method"><?= esc(pricing_method_label($bpMethod)) ?></td>
                   <td data-label="Barangay Price">
                     <strong style="color:var(--green)">
-                      <?php if ($bp['pricing_method'] === 'per_kg_liveweight'): ?>
+                      <?php if ($bpMethod === 'per_kg_liveweight'): ?>
                         <?= format_php((float) $bp['unit_price']) ?> / kg
+                      <?php elseif ($bpMethod === 'per_egg'): ?>
+                        <?= format_php($bp['unit_label'] === 'egg' ? (float) $bp['unit_price'] * eggs_per_tray() : (float) $bp['unit_price']) ?> / tray
                       <?php else: ?>
                         <?= format_php((float) $bp['unit_price']) ?> / <?= esc($bp['unit_label']) ?>
                       <?php endif; ?>
                     </strong>
-                    <?php if ($bp['pricing_method'] === 'per_kg_liveweight'): ?>
+                    <?php if ($bpMethod === 'per_kg_liveweight'): ?>
                       <small style="display:block;color:var(--muted)">(enter weight in kg when listing)</small>
                     <?php endif; ?>
                   </td>
@@ -59,17 +63,25 @@
   <!-- FILTER TABS -->
   <div class="filter-bar">
     <div class="filter-tabs">
-      <a href="<?= site_url('farmer/sell?type=all') ?>" class="filter-tab <?= $typeFilter === 'all' ? 'active' : '' ?>">All (<?= count($allListings) ?>)</a>
-      <a href="<?= site_url('farmer/sell?type=crop') ?>" class="filter-tab <?= $typeFilter === 'crop' ? 'active' : '' ?>">Agricultural Products</a>
-      <a href="<?= site_url('farmer/sell?type=livestock') ?>" class="filter-tab <?= $typeFilter === 'livestock' ? 'active' : '' ?>">Livestock</a>
-      <a href="<?= site_url('farmer/sell?type=eggs') ?>" class="filter-tab <?= $typeFilter === 'eggs' ? 'active' : '' ?>">Eggs</a>
+      <a href="<?= site_url('farmer/sell?listing_state=current&type=' . urlencode($typeFilter)) ?>" class="filter-tab <?= $listingStateFilter === 'current' ? 'active' : '' ?>">Current Listings</a>
+      <a href="<?= site_url('farmer/sell?listing_state=recent&type=' . urlencode($typeFilter)) ?>" class="filter-tab <?= $listingStateFilter === 'recent' ? 'active' : '' ?>">Recent (<?= (int) $recentCount ?>)</a>
+    </div>
+  </div>
+  <div class="filter-bar">
+    <div class="filter-tabs">
+      <a href="<?= site_url('farmer/sell?listing_state=' . urlencode($listingStateFilter) . '&type=all') ?>" class="filter-tab <?= $typeFilter === 'all' ? 'active' : '' ?>">All (<?= count($allListings) ?>)</a>
+      <a href="<?= site_url('farmer/sell?listing_state=' . urlencode($listingStateFilter) . '&type=crop') ?>" class="filter-tab <?= $typeFilter === 'crop' ? 'active' : '' ?>">Agricultural Products</a>
+      <a href="<?= site_url('farmer/sell?listing_state=' . urlencode($listingStateFilter) . '&type=livestock') ?>" class="filter-tab <?= $typeFilter === 'livestock' ? 'active' : '' ?>">Livestock</a>
+      <a href="<?= site_url('farmer/sell?listing_state=' . urlencode($listingStateFilter) . '&type=eggs') ?>" class="filter-tab <?= $typeFilter === 'eggs' ? 'active' : '' ?>">Eggs</a>
     </div>
   </div>
 
   <?php if (empty($listings)): ?>
     <div class="panel" style="padding:48px 20px;text-align:center;color:var(--muted)">
-      <h3>No listings under this category</h3>
-      <button type="button" class="btn btn-primary" style="margin-top:12px" onclick="openAddListingModal()">+ Add Listing</button>
+      <h3><?= $listingStateFilter === 'recent' ? 'No recent listings' : 'No listings under this category' ?></h3>
+      <?php if ($listingStateFilter === 'current'): ?>
+        <button type="button" class="btn btn-primary" style="margin-top:12px" onclick="openAddListingModal()">+ Add Listing</button>
+      <?php endif; ?>
     </div>
   <?php else: ?>
     <div class="panel">
@@ -87,7 +99,13 @@
               </tr>
             </thead>
             <tbody>
-              <?php foreach ($listings as $item): ?>
+              <?php foreach ($listings as $item):
+                $hasOrdersInProgress = (int) ($item['in_progress_order_count'] ?? 0) > 0;
+                $displayStock = min(
+                    (int) $item['total_qty'],
+                    (int) $item['available_qty'] + (int) ($item['pending_order_qty'] ?? 0)
+                );
+              ?>
                 <tr>
                   <td data-label="Product">
                     <div style="display:flex;align-items:center;gap:10px">
@@ -102,16 +120,19 @@
                   <td data-label="Pricing">
                     <div>
                       <strong style="color:var(--green)"><?= format_php((float) $item['display_unit_price']) ?> / <?= esc($item['unit_label']) ?></strong>
-                      <?php if ($item['pricing_method'] === 'per_kg_liveweight'): ?>
+                      <?php if (resolve_pricing_method($item) === 'per_kg_liveweight'): ?>
                         <small style="display:block;color:var(--muted);font-size:11px"><?= number_format((float) $item['livestock_weight_kg'], 1) ?> kg &times; <?= format_php((float) $item['unit_price']) ?>/kg</small>
                       <?php else: ?>
-                        <small style="display:block;color:var(--muted);font-size:11px"><?= esc(pricing_method_label($item['pricing_method'])) ?></small>
+                        <small style="display:block;color:var(--muted);font-size:11px"><?= esc(pricing_method_label(resolve_pricing_method($item))) ?></small>
                       <?php endif; ?>
                     </div>
                   </td>
                   <td data-label="Stock & Limits">
                     <div>
-                      <strong><?= (int) $item['available_qty'] ?> / <?= (int) $item['total_qty'] ?> <?= esc($item['unit_label']) ?></strong>
+                      <strong><?= $displayStock ?> / <?= (int) $item['total_qty'] ?> <?= esc($item['unit_label']) ?></strong>
+                      <?php if ($hasOrdersInProgress): ?>
+                        <small style="display:block;color:#9a6700;font-weight:700">Reserved stock is pending farmer/customer transaction completion.</small>
+                      <?php endif; ?>
                       <?php if ($item['pricing_method'] !== 'per_kg_liveweight'): ?>
                         <small style="display:block;color:var(--muted);font-size:11px">Min: <?= (int) $item['min_order_qty'] ?> &bull; Max: <?= (int) $item['max_order_qty'] ?></small>
                       <?php else: ?>
@@ -126,21 +147,31 @@
                     </div>
                   </td>
                   <td data-label="Status">
-                    <span class="status-pill status-<?= esc($item['status']) ?>">
-                      <?= $item['status'] === 'closed' ? 'Closed (Period Ended)' : esc(ucfirst($item['status'])) ?>
-                    </span>
+                    <?php
+                    $isExpiredListing = $item['selling_end_date'] < date('Y-m-d');
+                    $isOutOfStock = (int) $item['available_qty'] <= 0;
+                    $statusClass = $hasOrdersInProgress
+                        ? 'pending'
+                        : (($isExpiredListing || $isOutOfStock) ? 'closed' : $item['status']);
+                    $statusLabel = $hasOrdersInProgress
+                        ? 'Pending'
+                        : ($isExpiredListing
+                            ? 'Ended'
+                            : ($isOutOfStock ? 'Out of Stock' : ($item['status'] === 'closed' ? 'Closed (Period Ended)' : ucfirst($item['status']))));
+                    ?>
+                    <span class="status-pill status-<?= esc($statusClass) ?>"><?= esc($statusLabel) ?></span>
                   </td>
                   <td data-label="Actions">
                     <div style="display:flex;gap:6px;flex-wrap:wrap">
-                      <button type="button" class="btn btn-sm btn-secondary" onclick='openEditListingModal(<?= json_encode($item, JSON_HEX_APOS | JSON_HEX_QUOT) ?>)'>Edit / Order Limits</button>
-                      <form method="post" action="<?= site_url('farmer/sell/toggle/' . $item['id']) ?>">
-                        <?= csrf_field() ?>
-                        <button type="submit" class="btn btn-sm btn-ghost"><?= $item['status'] === 'active' ? 'Deactivate' : 'Activate' ?></button>
-                      </form>
-                      <form method="post" action="<?= site_url('farmer/sell/delete/' . $item['id']) ?>" onsubmit="return confirm('Delete this listing?')">
-                        <?= csrf_field() ?>
-                        <button type="submit" class="btn btn-sm btn-danger">Delete</button>
-                      </form>
+                      <?php if ($item['status'] === 'active'): ?>
+                        <button type="button" class="btn btn-sm btn-secondary" onclick='openEditListingModal(<?= json_encode($item, JSON_HEX_APOS | JSON_HEX_QUOT) ?>)'>Edit / Order Limits</button>
+                        <form method="post" action="<?= site_url('farmer/sell/delete/' . $item['id']) ?>" onsubmit="return confirm('Delete this listing?')">
+                          <?= csrf_field() ?>
+                          <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+                        </form>
+                      <?php else: ?>
+                        <span style="color:var(--muted)">—</span>
+                      <?php endif; ?>
                     </div>
                   </td>
                 </tr>
@@ -166,12 +197,20 @@
 
       <div class="modal-body">
         <div class="form-group">
-          <label for="lmBrgyPrice">Select Barangay-Priced Product (Set by Agri-Worker for <?= esc($user['barangay_name']) ?>) *</label>
+          <label for="lmBrgyPrice">Select Product &amp; Pricing Method (Set by Agri-Worker for <?= esc($user['barangay_name']) ?>) *</label>
           <select name="barangay_price_id" id="lmBrgyPrice" required onchange="applyBarangayPrice(this.value)">
             <option value="" disabled selected>-- Choose a barangay price --</option>
             <?php foreach ($barangayPrices as $bp): ?>
+              <?php $bpMethod = resolve_pricing_method($bp); ?>
+              <?php $bpMethodLabel = match ($bpMethod) {
+                  'per_kg' => 'Crop — per kilogram',
+                  'per_sack' => 'Crop — per sack',
+                  'per_kg_liveweight' => 'Livestock — liveweight per kilogram',
+                  'per_egg' => 'Eggs — per tray',
+                  default => 'Pricing method unavailable',
+              }; ?>
               <option value="<?= (int) $bp['id'] ?>">
-                <?= esc($bp['product_name']) ?> — <?= format_php((float) $bp['unit_price']) ?>/<?= $bp['pricing_method'] === 'per_kg_liveweight' ? 'kg (farmer sets weight)' : esc($bp['unit_label']) ?>
+              <?= esc($bp['product_name']) ?> — <?= esc($bpMethodLabel) ?> — <?= format_php($bpMethod === 'per_egg' && $bp['unit_label'] === 'egg' ? (float) $bp['unit_price'] * eggs_per_tray() : (float) $bp['unit_price']) ?>/<?= $bpMethod === 'per_kg_liveweight' ? 'kg liveweight' : ($bpMethod === 'per_egg' ? 'tray' : esc($bp['unit_label'])) ?>
               </option>
             <?php endforeach; ?>
           </select>
@@ -194,13 +233,11 @@
             </select>
           </div>
           <div class="form-group">
-            <label for="lmMethod">Pricing Method</label>
-            <select id="lmMethod" disabled>
-              <option value="per_kg">Agricultural Product — Price per kg</option>
-              <option value="per_sack">Agricultural Product — Price per sack</option>
-              <option value="per_kg_liveweight">Livestock — Weight (kg) &times; Price/kg</option>
-              <option value="per_egg">Eggs — Barangay price per egg; listed by tray</option>
-            </select>
+            <label>Pricing Method</label>
+            <div id="lmMethodSummary" class="form-hint" aria-live="polite" style="min-height:42px;padding:12px;background:var(--cream);border:1px solid var(--border);border-radius:8px;color:var(--ink);font-weight:700">
+              Choose a barangay-priced product to see its pricing method.
+            </div>
+            <input type="hidden" id="lmMethod">
           </div>
         </div>
 
@@ -216,7 +253,7 @@
           </div>
           <div class="form-group hidden" id="lmWeightGroup">
             <label for="lmWeight">Livestock Weight (kg per head) *</label>
-            <input type="number" step="0.1" min="1" name="livestock_weight_kg" id="lmWeight" placeholder="e.g. 380" oninput="updateLiveCalcHint()">
+            <input type="number" step="0.1" min="1" name="livestock_weight_kg" id="lmWeight" inputmode="decimal" data-numeric-input="decimal" placeholder="e.g. 380" oninput="updateLiveCalcHint()">
           </div>
         </div>
 
@@ -226,23 +263,23 @@
 
         <div class="form-group">
           <label for="lmTotal" id="lmTotalLbl">Total Available Quantity *</label>
-          <input type="number" min="1" name="total_qty" id="lmTotal" required value="100" oninput="updateOrderLimitsHint()">
+          <input type="number" min="1" step="1" name="total_qty" id="lmTotal" inputmode="numeric" data-numeric-input="integer" required value="100" oninput="updateOrderLimitsHint()">
         </div>
 
         <div class="form-row">
           <div class="form-group" id="lmMinGroup">
             <label for="lmMin" id="lmMinLbl">Minimum Order Quantity *</label>
-            <input type="number" min="1" name="min_order_qty" id="lmMin" required value="5" placeholder="Min qty" oninput="updateOrderLimitsHint()">
-            <div class="form-hint">Lowest quantity a supplier can order</div>
+            <input type="number" min="1" step="1" name="min_order_qty" id="lmMin" inputmode="numeric" data-numeric-input="integer" required value="5" placeholder="Min qty" oninput="updateOrderLimitsHint()">
+            <div class="form-hint">Lowest quantity a customer can order</div>
           </div>
           <div class="form-group" id="lmMaxGroup">
             <label for="lmMax" id="lmMaxLbl">Maximum Order Quantity *</label>
-            <input type="number" min="1" name="max_order_qty" id="lmMax" required value="100" placeholder="Max qty" oninput="updateOrderLimitsHint()">
+            <input type="number" min="1" step="1" name="max_order_qty" id="lmMax" inputmode="numeric" data-numeric-input="integer" required value="100" placeholder="Max qty" oninput="updateOrderLimitsHint()">
             <div class="form-hint">Highest quantity per order (up to stock)</div>
           </div>
         </div>
         <div id="lmLimitsHint" style="font-size:12px;color:var(--ink2);background:var(--cream);border:1px solid var(--border);border-radius:8px;padding:8px 12px;margin-bottom:14px">
-          Suppliers can order between <strong>5</strong> and <strong>100</strong> units per order.
+          Customers can order between <strong>5</strong> and <strong>100</strong> units per order.
         </div>
 
         <div class="form-row">
@@ -257,7 +294,7 @@
         </div>
 
         <div class="form-group">
-          <label for="lmPickup">Farm Gate Pickup Address (Supplier Pickup Only) *</label>
+          <label for="lmPickup">Farm Gate Pickup Address (Customer Pickup Only) *</label>
           <input type="text" name="pickup_address" id="lmPickup" required value="<?= esc($user['full_address'] ?? '') ?>">
         </div>
 
@@ -287,6 +324,16 @@
   var EXISTING_LISTING_PRICE_RULE = null;
   var EXISTING_PRODUCT_PHOTOS = [];
 
+  function resolvePricingMethod(rule) {
+    var method = rule.pricing_method;
+    if (method === 'per_tray') return 'per_egg';
+    if (['per_kg', 'per_sack', 'per_kg_liveweight', 'per_egg'].indexOf(method) !== -1) return method;
+    if (rule.product_type === 'eggs') return 'per_egg';
+    if (rule.product_type === 'livestock') return 'per_kg_liveweight';
+    if (rule.product_type === 'crop') return rule.unit_label === 'sack' ? 'per_sack' : 'per_kg';
+    return '';
+  }
+
   function applyBarangayPrice(priceId) {
     var priceEl = document.getElementById('lmUnitPrice');
     var rule = BRGY_PRICES.find(function (p) { return String(p.id) === String(priceId); });
@@ -295,7 +342,7 @@
     }
     if (!rule) {
       document.getElementById('lmCategory').selectedIndex = 0;
-      document.getElementById('lmMethod').selectedIndex = 0;
+      document.getElementById('lmMethod').value = '';
       document.getElementById('lmName').value = '';
       priceEl.value = '';
       priceEl.readOnly = true;
@@ -303,17 +350,20 @@
       onPricingMethodChange();
       return;
     }
+    var method = resolvePricingMethod(rule);
     document.getElementById('lmCategory').value = rule.category_id;
-    document.getElementById('lmMethod').value = rule.pricing_method;
+    document.getElementById('lmMethod').value = method;
     document.getElementById('lmName').value = rule.product_name;
-    priceEl.value = rule.unit_price;
+    priceEl.value = method === 'per_egg' && rule.unit_label === 'egg'
+      ? Number(rule.unit_price) * <?= eggs_per_tray() ?>
+      : rule.unit_price;
     priceEl.readOnly = true;
     priceEl.style.background = 'var(--cream)';
-    if (rule.pricing_method === 'per_kg_liveweight') {
+    if (method === 'per_kg_liveweight') {
       document.getElementById('lmWeight').value = '';
     }
     onPricingMethodChange();
-    if (rule.pricing_method === 'per_kg_liveweight') {
+    if (method === 'per_kg_liveweight') {
       document.getElementById('lmWeight').focus();
     }
   }
@@ -323,8 +373,21 @@
     var wGroup = document.getElementById('lmWeightGroup');
     var wInp = document.getElementById('lmWeight');
     var pLbl = document.getElementById('lmPriceLbl');
+    var methodSummary = document.getElementById('lmMethodSummary');
+    var methodLabels = {
+      per_kg: 'Crop — price per kilogram',
+      per_sack: 'Crop — price per sack',
+      per_kg_liveweight: 'Livestock — live animal weight, priced per kilogram',
+      per_egg: 'Eggs — price per tray'
+    };
+    methodSummary.textContent = methodLabels[method] || 'Choose a barangay-priced product to see its pricing method.';
 
-    if (method === 'per_kg_liveweight') {
+    if (! method) {
+      wGroup.classList.add('hidden');
+      wInp.required = false;
+      wInp.value = '';
+      pLbl.textContent = 'Barangay Price per Unit (PHP)';
+    } else if (method === 'per_kg_liveweight') {
       wGroup.classList.remove('hidden');
       wInp.required = true;
       pLbl.textContent = 'Price per Kilogram Liveweight (PHP/kg) *';
@@ -333,7 +396,7 @@
       wInp.required = false;
       wInp.value = '';
       if (method === 'per_sack') pLbl.textContent = 'Barangay Price per Sack (PHP/sack) *';
-      else if (method === 'per_egg') pLbl.textContent = 'Barangay Price per Egg (PHP/egg; listing price is per 30-egg tray) *';
+      else if (method === 'per_egg') pLbl.textContent = 'Barangay Price per Tray (PHP/tray) *';
       else pLbl.textContent = 'Barangay Price per Kilogram (PHP/kg) *';
     }
     updateLiveCalcHint();
@@ -342,7 +405,9 @@
   function updateOrderLimitsHint() {
     var method = document.getElementById('lmMethod').value;
     var isLivestock = method === 'per_kg_liveweight';
-    var unit = method === 'per_sack' ? 'sack(s)' : (method === 'per_egg' ? 'tray(s)' : (isLivestock ? 'head(s)' : 'kg'));
+    var unit = !method ? '' : (method === 'per_sack' ? 'sacks' : (method === 'per_egg' ? 'trays' : (isLivestock ? 'animals' : 'kg')));
+    var unitSuffix = unit ? ' (' + unit + ')' : '';
+    var orderUnit = unit || 'units';
     var totalEl = document.getElementById('lmTotal');
     var minEl = document.getElementById('lmMin');
     var maxEl = document.getElementById('lmMax');
@@ -351,7 +416,7 @@
     var total = parseInt(totalEl.value, 10) || 1;
     var minV = parseInt(minEl.value, 10) || 1;
     var maxV = parseInt(maxEl.value, 10) || minV;
-    document.getElementById('lmTotalLbl').textContent = 'Total Available Quantity (' + unit + ') *';
+    document.getElementById('lmTotalLbl').textContent = 'Total Available Quantity' + unitSuffix + ' *';
     minGroup.classList.toggle('hidden', isLivestock);
     maxGroup.classList.toggle('hidden', isLivestock);
     document.getElementById('lmLimitsHint').classList.toggle('hidden', isLivestock);
@@ -359,14 +424,14 @@
     maxEl.disabled = isLivestock;
     minEl.required = !isLivestock;
     maxEl.required = !isLivestock;
-    document.getElementById('lmMinLbl').textContent = 'Minimum Order Quantity (' + unit + ') *';
-    document.getElementById('lmMaxLbl').textContent = 'Maximum Order Quantity (' + unit + ') *';
+    document.getElementById('lmMinLbl').textContent = 'Minimum Order Quantity' + unitSuffix + ' *';
+    document.getElementById('lmMaxLbl').textContent = 'Maximum Order Quantity' + unitSuffix + ' *';
     maxEl.min = minV;
     maxEl.max = total;
     minEl.max = total;
     var hintEl = document.getElementById('lmLimitsHint');
     if (hintEl) {
-      hintEl.innerHTML = 'Order Limit Rule: Suppliers must order between <strong>' + minV + '</strong> and <strong>' + maxV + ' ' + unit + '</strong> (max available stock: ' + total + ').';
+      hintEl.innerHTML = 'Order Limit Rule: Customers must order between <strong>' + minV + '</strong> and <strong>' + maxV + ' ' + orderUnit + '</strong> (max available stock: ' + total + ').';
     }
   }
 
@@ -377,16 +442,18 @@
     var totalQty = parseInt(document.getElementById('lmTotal').value, 10) || 1;
     var box = document.getElementById('lmLiveCalcBox');
 
-    if (method === 'per_kg_liveweight') {
+    if (! method) {
+      box.textContent = 'Select a barangay-priced product to see its pricing method, quantity unit, and automatic calculation.';
+    } else if (method === 'per_kg_liveweight') {
       if (weight <= 0) {
         box.textContent = 'Livestock Price: Enter Livestock Weight (kg) above × ₱' + price.toLocaleString('en-PH') + '/kg (set by Agri-Worker) to calculate price.';
       } else {
         var perHead = price * weight;
         var batchTotal = perHead * totalQty;
-        box.textContent = 'Livestock Calculated Price: ' + weight + ' kg × ₱' + price.toLocaleString('en-PH') + '/kg = ₱' + perHead.toLocaleString('en-PH') + ' per head (Total batch for ' + totalQty + ' head: ₱' + batchTotal.toLocaleString('en-PH') + ')';
+        box.textContent = 'Livestock Calculated Price: ' + weight + ' kg × ₱' + price.toLocaleString('en-PH') + '/kg = ₱' + perHead.toLocaleString('en-PH') + ' per animal (Total batch for ' + totalQty + ' animals: ₱' + batchTotal.toLocaleString('en-PH') + ')';
       }
     } else if (method === 'per_egg') {
-      box.textContent = 'Eggs are sold by the tray: ' + <?= eggs_per_tray() ?> + ' eggs × ₱' + price.toLocaleString('en-PH') + '/egg = ₱' + (price * <?= eggs_per_tray() ?>).toLocaleString('en-PH') + ' per tray.';
+      box.textContent = 'Eggs are priced per tray: ₱' + price.toLocaleString('en-PH') + ' per tray.';
     } else if (method === 'per_sack') {
       box.textContent = 'Agricultural Auto-Calculation: Total = Sacks ordered × ₱' + price.toLocaleString('en-PH') + '/sack';
     } else {
@@ -432,8 +499,9 @@
       id: item.barangay_price_id,
       category_id: item.category_id,
       pricing_method: item.pricing_method,
+      product_type: item.product_type,
       product_name: item.product_name,
-      unit_price: item.pricing_method === 'per_egg' ? item.unit_price / <?= eggs_per_tray() ?> : item.unit_price,
+      unit_price: item.unit_price,
       unit_label: item.unit_label
     } : null;
     if (priceId && !BRGY_PRICES.some(function (price) { return String(price.id) === priceId; })) {

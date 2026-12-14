@@ -10,11 +10,11 @@ class CloseExpiredListings extends BaseCommand
 {
     protected $group       = 'Anihan';
     protected $name        = 'listings:close-expired';
-    protected $description = 'Automatically closes product listings whose selling_end_date has passed.';
+    protected $description = 'Automatically deactivates expired or out-of-stock listings with no orders in progress.';
 
     public function run(array $params)
     {
-        $closed = (new ListingModel())->closeExpiredListings();
-        CLI::write("Closed {$closed} expired product listing(s).", 'green');
+        $deactivated = (new ListingModel())->closeExpiredListings();
+        CLI::write("Deactivated {$deactivated} expired or out-of-stock product listing(s).", 'green');
     }
 }

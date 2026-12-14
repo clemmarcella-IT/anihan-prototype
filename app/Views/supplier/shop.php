@@ -1,6 +1,6 @@
 <div class="page-wrap">
   <div class="portal-hero hero-supplier">
-    <div class="hero-badge">Market Catalog &bull; Supplier Pickup Only</div>
+    <div class="hero-badge">Market Catalog &bull; Customer Pickup Only</div>
     <h1>Browse Active Harvests, Livestock &amp; Eggs</h1>
     <p>Prices are set per barangay by the Agri-Worker. Listings automatically close after their selling period ends. Select your preferred farm-gate pickup date when ordering.</p>
   </div>
@@ -40,7 +40,7 @@
   </form>
 
   <p style="font-size:13px;color:var(--muted);margin-bottom:14px">
-    Showing <strong data-live-search-count><?= count($listings) ?></strong> active listing(s) within selling period &bull; Fulfillment: <strong>Supplier Pickup Only</strong>
+    Showing <strong data-live-search-count><?= count($listings) ?></strong> active listing(s) within selling period &bull; Fulfillment: <strong>Customer Pickup Only</strong>
   </p>
 
   <?php if (empty($listings)): ?>
@@ -52,8 +52,12 @@
   <?php else: ?>
     <div class="supplier-shop-grid">
       <?php foreach ($listings as $item):
-        $maxCap = min((int) $item['max_order_qty'], (int) $item['available_qty']);
-        $canOrder = (int) $item['available_qty'] >= (int) $item['min_order_qty'];
+        $pendingOrderQty = (int) $item['pending_order_qty'];
+        $displayStock = min((int) $item['total_qty'], (int) $item['available_qty'] + $pendingOrderQty);
+        $orderableQty = (int) $item['available_qty'];
+        $maxCap = min((int) $item['max_order_qty'], $orderableQty);
+        $displayMax = min((int) $item['max_order_qty'], $displayStock);
+        $canOrder = $orderableQty >= (int) $item['min_order_qty'];
       ?>
         <article class="supplier-shop-card">
           <div class="supplier-shop-photo-wrap">
@@ -79,20 +83,22 @@
               <?php endif; ?>
             </div>
             <div class="supplier-shop-stock">
-              <span><strong><?= (int) $item['available_qty'] ?></strong> available <?= esc($item['unit_label']) ?></span>
-              <?php if ($item['pricing_method'] !== 'per_kg_liveweight'): ?>
-                <small>Order <?= (int) $item['min_order_qty'] ?>–<?= (int) $item['max_order_qty'] ?> <?= esc($item['unit_label']) ?></small>
-              <?php else: ?>
-                <small>Order by head, up to available stock</small>
+              <span><strong><?= $displayStock ?></strong> in stock <?= esc($item['unit_label']) ?></span>
+              <small>Order min <?= (int) $item['min_order_qty'] ?> – max <?= $displayMax ?> <?= esc($item['unit_label']) ?></small>
+              <?php if ($pendingOrderQty > 0): ?>
+                <small style="display:block;color:#9a6700;font-weight:700">Order pending farmer acceptance (<?= $pendingOrderQty ?> <?= esc($item['unit_label']) ?> reserved)</small>
               <?php endif; ?>
             </div>
             <div class="supplier-shop-location">
               <strong><?= esc($item['farmer_name']) ?></strong>
+              <?php if (! empty($item['ag_worker_name'])): ?>
+                <span>Agri-Worker: <?= esc($item['ag_worker_name']) ?></span>
+              <?php endif; ?>
               <span><?= esc($item['barangay_name']) ?>, <?= esc($item['municipality_name']) ?></span>
               <a href="tel:<?= esc($item['farmer_phone']) ?>"><?= esc($item['farmer_phone']) ?></a>
             </div>
             <div class="supplier-shop-card-footer">
-              <span class="badge badge-pickup">Supplier Pickup</span>
+              <span class="badge badge-pickup">Customer Pickup</span>
               <?php if ($canOrder): ?>
                 <button type="button" class="btn btn-primary btn-sm"
                   onclick='openPickupOrderModal(<?= json_encode([
@@ -106,7 +112,7 @@
                     "unit_price"          => (float) $item["unit_price"],
                     "livestock_weight_kg" => $item["livestock_weight_kg"] !== null ? (float) $item["livestock_weight_kg"] : null,
                     "display_unit_price"  => (float) $item["display_unit_price"],
-                    "available_qty"       => (int) $item["available_qty"],
+                    "available_qty"       => $orderableQty,
                     "min_order_qty"       => (int) $item["min_order_qty"],
                     "max_order_qty"       => $maxCap,
                     "selling_start_date"  => $item["selling_start_date"],
@@ -122,7 +128,9 @@
                   Order
                 </button>
               <?php else: ?>
-                <button type="button" class="btn btn-secondary btn-sm" disabled>Below Min</button>
+                <button type="button" class="btn btn-secondary btn-sm" disabled>
+                  <?= $pendingOrderQty > 0 ? 'Awaiting Farmer Acceptance' : 'Below Min' ?>
+                </button>
               <?php endif; ?>
             </div>
           </div>
@@ -136,7 +144,7 @@
 <div class="modal-backdrop hidden" id="orderModal">
   <div class="modal-box" style="max-width:540px">
     <div class="modal-head">
-      <h2>Place Supplier Pickup Order</h2>
+      <h2>Place Customer Pickup Order</h2>
       <button type="button" class="modal-close" data-close-modal>&times;</button>
     </div>
     <form method="post" action="<?= site_url('supplier/orders/place') ?>">
@@ -152,7 +160,7 @@
         <div style="background:var(--cream);border:1px solid var(--border);border-radius:10px;padding:12px 14px;margin-bottom:14px;font-size:13px">
           <div style="display:flex;justify-content:space-between;padding:4px 0"><span>Farmer:</span><strong id="omFarmer"></strong></div>
           <div style="display:flex;justify-content:space-between;padding:4px 0"><span>Pickup Location:</span><strong id="omPickupAddr" style="text-align:right;max-width:65%"></strong></div>
-          <div style="display:flex;justify-content:space-between;padding:4px 0"><span>Fulfillment Mode:</span><span class="badge badge-pickup">Supplier Pickup Only</span></div>
+          <div style="display:flex;justify-content:space-between;padding:4px 0"><span>Fulfillment Mode:</span><span class="badge badge-pickup">Customer Pickup Only</span></div>
           <div style="display:flex;justify-content:space-between;padding:4px 0"><span>Selling Period:</span><strong id="omPeriod"></strong></div>
           <div style="display:flex;justify-content:space-between;padding:4px 0"><span>Pricing Method:</span><strong id="omPricingMethod"></strong></div>
           <div style="display:flex;justify-content:space-between;padding:4px 0"><span>Barangay Rate:</span><strong id="omRate" style="color:var(--green)"></strong></div>
@@ -162,7 +170,7 @@
         <div class="form-row">
           <div class="form-group">
             <label for="omQty">Order Quantity (<span id="omUnitLbl"></span>)</label>
-            <input type="number" name="quantity_ordered" id="omQty" required oninput="recalcOrderTotal()">
+            <input type="number" step="1" name="quantity_ordered" id="omQty" inputmode="numeric" data-numeric-input="integer" required oninput="recalcOrderTotal()">
             <div class="form-hint" id="omQtyHint"></div>
           </div>
           <div class="form-group">
@@ -170,11 +178,6 @@
             <input type="date" name="preferred_pickup_date" id="omPickupDate" required min="<?= date('Y-m-d') ?>">
             <div class="form-hint" id="omPickupDateHint">Select a date within the farmer's selling period</div>
           </div>
-        </div>
-
-        <div class="form-group">
-          <label for="omNotes">Pickup Vehicle / Collector Notes</label>
-          <input type="text" name="pickup_notes" id="omNotes" placeholder="e.g. Van plate ABC-123, arriving 7:30 AM">
         </div>
 
         <div style="background:var(--green-soft);border:1px solid #b3d9be;border-radius:10px;padding:14px;text-align:center">
@@ -185,7 +188,7 @@
 
       <div class="modal-foot">
         <button type="button" class="btn btn-secondary" data-close-modal>Cancel</button>
-        <button type="submit" class="btn btn-primary">Confirm Supplier Pickup Order</button>
+        <button type="submit" class="btn btn-primary">Confirm Customer Pickup Order</button>
       </div>
     </form>
   </div>
@@ -229,7 +232,7 @@
       document.getElementById('omRate').textContent = '₱' + item.unit_price.toLocaleString('en-PH') + ' / ' + item.unit_label;
     }
 
-    document.getElementById('omLimitsRow').style.display = item.pricing_method === 'per_kg_liveweight' ? 'none' : 'flex';
+    document.getElementById('omLimitsRow').style.display = 'flex';
     document.getElementById('omLimits').textContent = 'Min ' + item.min_order_qty + ' — Max ' + item.max_order_qty + ' ' + item.unit_label;
 
     var qtyInp = document.getElementById('omQty');
@@ -237,7 +240,7 @@
     qtyInp.max = item.max_order_qty;
     qtyInp.value = item.min_order_qty;
     document.getElementById('omQtyHint').textContent = item.pricing_method === 'per_kg_liveweight'
-      ? 'Enter the number of head(s) to order (available: ' + item.available_qty + ').'
+      ? 'Order between ' + item.min_order_qty + ' and ' + item.max_order_qty + ' head(s).'
       : 'Allowed: ' + item.min_order_qty + ' to ' + item.max_order_qty + ' (Stock: ' + item.available_qty + ')';
 
     var dateInp = document.getElementById('omPickupDate');
@@ -257,6 +260,10 @@
     var qtyInp = document.getElementById('omQty');
     var qty = parseInt(qtyInp.value, 10);
     if (isNaN(qty)) qty = _activeListing.min_order_qty;
+    if (qty > _activeListing.max_order_qty) {
+      qty = _activeListing.max_order_qty;
+      qtyInp.value = qty;
+    }
 
     var total = 0;
     var desc = '';

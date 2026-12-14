@@ -13,7 +13,6 @@ class FarmerController extends BaseController
     public function index()
     {
         $user = $this->currentUser();
-        $userModel = new UserModel();
         $listingModel = new ListingModel();
         $orderModel = new OrderModel();
 
@@ -32,7 +31,6 @@ class FarmerController extends BaseController
             'listings'        => $listings,
             'activeCount'     => count($activeListings),
             'orders'          => $orders,
-            'agWorkerContact' => $userModel->getRegisteringAgWorker((int) $user['id']),
             'pendingCount'    => count($pendingOrders),
             'incomingCount'   => count($incomingOrders),
             'completedCount'  => count($completedOrders),
@@ -47,10 +45,36 @@ class FarmerController extends BaseController
         $priceModel = new BarangayPriceModel();
 
         $typeFilter = (string) ($this->request->getGet('type') ?? 'all');
-        $allListings = $listingModel->getListingsByFarmer((int) $user['id'], 'all');
+        $listingStateFilter = (string) ($this->request->getGet('listing_state') ?? 'current');
+        if (! in_array($listingStateFilter, ['current', 'recent'], true)) {
+            $listingStateFilter = 'current';
+        }
+        $allFarmerListings = $listingModel->getListingsByFarmer((int) $user['id'], 'all');
+        $today = date('Y-m-d');
+        $currentListings = [];
+        $recentListings = [];
+
+        foreach ($allFarmerListings as $listing) {
+            $hasOrdersInProgress = (int) ($listing['in_progress_order_count'] ?? 0) > 0;
+            $isRecent = ! $hasOrdersInProgress && (
+                $listing['status'] !== 'active'
+                || (int) $listing['available_qty'] <= 0
+                || $listing['selling_end_date'] < $today
+            );
+            if ($isRecent) {
+                $recentListings[] = $listing;
+            } else {
+                $currentListings[] = $listing;
+            }
+        }
+
+        $allListings = $listingStateFilter === 'recent' ? $recentListings : $currentListings;
         $filteredListings = $typeFilter === 'all'
             ? $allListings
-            : $listingModel->getListingsByFarmer((int) $user['id'], $typeFilter);
+            : array_values(array_filter(
+                $allListings,
+                static fn ($listing) => $listing['product_type'] === $typeFilter
+            ));
 
         $barangayPrices = $priceModel->getActivePricesForBarangay((int) $user['barangay_id']);
         $categories = $priceModel->getCategories();
@@ -61,6 +85,8 @@ class FarmerController extends BaseController
             'allListings'    => $allListings,
             'listings'       => $filteredListings,
             'typeFilter'     => $typeFilter,
+            'listingStateFilter' => $listingStateFilter,
+            'recentCount'    => count($recentListings),
             'barangayPrices' => $barangayPrices,
             'categories'     => $categories,
         ]);
@@ -114,7 +140,7 @@ class FarmerController extends BaseController
 
         $productName = (string) $barangayPrice['product_name'];
         $categoryId = (int) $barangayPrice['category_id'];
-        $pricingMethod = (string) $barangayPrice['pricing_method'];
+        $pricingMethod = resolve_pricing_method($barangayPrice);
         $englishName = $barangayPrice['english_name'] ?: null;
         if ($sameExistingRule && ! empty($existing['english_name'])) {
             $englishName = $existing['english_name'];
@@ -140,7 +166,7 @@ class FarmerController extends BaseController
             'per_egg'           => 'tray',
             default             => 'kg',
         };
-        if ($pricingMethod === 'per_egg' && ! $usingArchivedListingRate) {
+        if ($pricingMethod === 'per_egg' && ! $usingArchivedListingRate && $barangayPrice['unit_label'] === 'egg') {
             $unitPrice *= eggs_per_tray();
         }
 
@@ -171,8 +197,6 @@ class FarmerController extends BaseController
             return redirect()->back()->with('error', 'Upload at least one product photo before publishing the listing.');
         }
 
-        $status = ($endDate < date('Y-m-d')) ? 'closed' : 'active';
-
         $payload = [
             'farmer_id'           => (int) $user['id'],
             'barangay_price_id'   => $barangayPriceId > 0 ? $barangayPriceId : null,
@@ -191,10 +215,10 @@ class FarmerController extends BaseController
             'selling_end_date'    => $endDate,
             'pickup_address'      => $pickupAddress ?: ($user['full_address'] ?? 'Farm Gate Pickup'),
             'photo_url'           => $photoUrl,
-            'tag_label'           => $status === 'closed' ? 'Ended' : 'Supplier Pickup',
+            'tag_label'           => 'Customer Pickup',
             'details'             => $details,
-            'status'              => $status,
-            'closed_at'           => $status === 'closed' ? date('Y-m-d H:i:s') : null,
+            'status'              => 'active',
+            'closed_at'           => null,
         ];
 
         if ($listingId > 0) {
@@ -202,31 +226,23 @@ class FarmerController extends BaseController
             if ($payload['available_qty'] === 0 && $totalQty > (int) $existing['total_qty']) {
                 $payload['available_qty'] = $totalQty - (int) $existing['total_qty'];
             }
+        } else {
+            $payload['available_qty'] = $totalQty;
+        }
+
+        if ($endDate < date('Y-m-d') || $payload['available_qty'] <= 0) {
+            $payload['status'] = 'inactive';
+            $payload['closed_at'] = date('Y-m-d H:i:s');
+            $payload['tag_label'] = $endDate < date('Y-m-d') ? 'Ended' : 'Out of Stock';
+        }
+
+        if ($listingId > 0) {
             $listingModel->update($listingId, $payload);
             return redirect()->to(site_url('farmer/sell'))->with('success', 'Listing updated successfully!');
         }
 
-        $payload['available_qty'] = $totalQty;
         $listingModel->insert($payload);
         return redirect()->to(site_url('farmer/sell'))->with('success', 'New harvest/livestock listing published!');
-    }
-
-    public function toggleListing(int $listingId)
-    {
-        $user = $this->currentUser();
-        $listingModel = new ListingModel();
-        $listing = $listingModel->find($listingId);
-        if (! $listing || (int) $listing['farmer_id'] !== (int) $user['id']) {
-            return redirect()->back()->with('error', 'Listing not found.');
-        }
-
-        if ($listing['selling_end_date'] < date('Y-m-d')) {
-            return redirect()->back()->with('error', 'Cannot reactivate a listing whose selling period has ended. Please update the selling end date.');
-        }
-
-        $newStatus = $listing['status'] === 'active' ? 'inactive' : 'active';
-        $listingModel->update($listingId, ['status' => $newStatus]);
-        return redirect()->to(site_url('farmer/sell'))->with('success', "Listing marked as {$newStatus}.");
     }
 
     public function deleteListing(int $listingId)
@@ -238,9 +254,22 @@ class FarmerController extends BaseController
             return redirect()->back()->with('error', 'Listing not found.');
         }
 
-        $orderCount = (new OrderModel())->where('listing_id', $listingId)->countAllResults();
+        $orderModel = new OrderModel();
+        if ($orderModel->getInProgressOrderCountForListing($listingId) > 0) {
+            $listingModel->update($listingId, [
+                'status'    => 'inactive',
+                'closed_at' => date('Y-m-d H:i:s'),
+                'tag_label' => 'Archived',
+            ]);
+            return redirect()->to(site_url('farmer/sell'))->with('success', 'Listing removed from the marketplace. Existing orders can still be completed.');
+        }
+        $orderCount = $orderModel->where('listing_id', $listingId)->countAllResults();
         if ($orderCount > 0) {
-            $listingModel->update($listingId, ['status' => 'inactive']);
+            $listingModel->update($listingId, [
+                'status'    => 'inactive',
+                'closed_at' => date('Y-m-d H:i:s'),
+                'tag_label' => 'Archived',
+            ]);
             return redirect()->to(site_url('farmer/sell'))->with('success', 'Listing has existing orders and was deactivated instead of deleted.');
         }
 
@@ -260,7 +289,7 @@ class FarmerController extends BaseController
             : $orderModel->getOrdersForFarmer((int) $user['id'], $statusFilter);
 
         return $this->renderPortal('farmer/orders', [
-            'pageTitle'    => 'Incoming Supplier Pickup Orders — A.N.I.H.A.N.',
+            'pageTitle'    => 'Incoming Customer Pickup Orders — A.N.I.H.A.N.',
             'activeNav'    => 'orders',
             'allOrders'    => $allOrders,
             'orders'       => $orders,
@@ -281,14 +310,28 @@ class FarmerController extends BaseController
             return redirect()->back()->with('error', 'Only pending orders can be accepted.');
         }
 
-        $note = trim((string) $this->request->getPost('decision_note')) ?: 'Order accepted for scheduled supplier pickup.';
-        $orderModel->update($orderId, [
-            'order_status'         => 'accepted',
-            'current_step'         => 3,
-            'farmer_decision_note' => $note,
-            'decided_at'           => date('Y-m-d H:i:s'),
-        ]);
+        $database = \Config\Database::connect();
+        $database->transBegin();
+
+        $note = trim((string) $this->request->getPost('decision_note')) ?: 'Order accepted for scheduled customer pickup.';
+        $updated = $database->table('orders')
+            ->where('id', $orderId)
+            ->where('order_status', 'pending')
+            ->update([
+                'order_status'         => 'accepted',
+                'current_step'         => 3,
+                'farmer_decision_note' => $note,
+                'decided_at'           => date('Y-m-d H:i:s'),
+            ]);
+        if (! $updated || $database->affectedRows() !== 1) {
+            $database->transRollback();
+            return redirect()->back()->with('error', 'This order is no longer pending.');
+        }
         $orderModel->addMessage($orderId, (int) $user['id'], "Farmer accepted Order #{$order['order_code']} for pickup on {$order['preferred_pickup_date']}. {$note}");
+        $database->transComplete();
+        if (! $database->transStatus()) {
+            return redirect()->back()->with('error', 'The order could not be accepted. Please try again.');
+        }
 
         return redirect()->to(site_url('farmer/orders'))->with('success', "Order #{$order['order_code']} accepted!");
     }
@@ -297,72 +340,42 @@ class FarmerController extends BaseController
     {
         $user = $this->currentUser();
         $orderModel = new OrderModel();
-        $listingModel = new ListingModel();
         $order = $orderModel->getOrderWithDetails($orderId);
 
         if (! $order || (int) $order['farmer_id'] !== (int) $user['id']) {
             return redirect()->back()->with('error', 'Order not found.');
         }
-        if (! in_array($order['order_status'], ['pending', 'accepted'], true) || (int) $order['current_step'] >= 4) {
-            return redirect()->back()->with('error', 'Completed or already closed orders cannot be rejected.');
+        if ($order['order_status'] !== 'pending') {
+            return redirect()->back()->with('error', 'Only pending orders can be rejected.');
         }
 
         $reason = trim((string) $this->request->getPost('decision_note')) ?: 'Farmer declined the order on pickup review.';
 
         $db = \Config\Database::connect();
-        $db->transStart();
-        $orderModel->update($orderId, [
-            'order_status'         => 'rejected',
-            'farmer_decision_note' => $reason,
-            'decided_at'           => date('Y-m-d H:i:s'),
-        ]);
-        $listing = $listingModel->find((int) $order['listing_id']);
-        if ($listing) {
-            $listingModel->update((int) $listing['id'], [
-                'available_qty' => (int) $listing['available_qty'] + (int) $order['quantity_ordered'],
+        $db->transBegin();
+        $db->table('orders')
+            ->where('id', $orderId)
+            ->where('order_status', 'pending')
+            ->update([
+                'order_status'         => 'rejected',
+                'farmer_decision_note' => $reason,
+                'decided_at'           => date('Y-m-d H:i:s'),
             ]);
+        if ($db->affectedRows() !== 1) {
+            $db->transRollback();
+            return redirect()->back()->with('error', 'This order is no longer pending and cannot be rejected.');
         }
-        $orderModel->addMessage($orderId, (int) $user['id'], "Order #{$order['order_code']} was rejected by the farmer. Reason: {$reason}. Stock restored.");
-        $db->transComplete();
-
-        return redirect()->to(site_url('farmer/orders'))->with('success', "Order #{$order['order_code']} rejected and inventory restored.");
-    }
-
-    public function chat()
-    {
-        $user = $this->currentUser();
-        $orderModel = new OrderModel();
-        $orders = $orderModel->getOrdersForFarmer((int) $user['id']);
-        $activeOrderId = (int) ($this->request->getGet('order_id') ?: ($orders[0]['id'] ?? 0));
-        $activeOrder = $activeOrderId > 0 ? $orderModel->getOrderWithDetails($activeOrderId) : null;
-        if ($activeOrder && (int) $activeOrder['farmer_id'] !== (int) $user['id']) {
-            $activeOrder = null;
+        if (! (new ListingModel())->releaseOrderStock((int) $order['listing_id'], (int) $order['quantity_ordered'])) {
+            $db->transRollback();
+            return redirect()->back()->with('error', 'The order was not rejected because its stock could not be restored.');
         }
-        $messages = $activeOrder ? $orderModel->getOrderMessages((int) $activeOrder['id']) : [];
-
-        return $this->renderPortal('farmer/chat', [
-            'pageTitle'   => 'Messages & Supplier Chat — A.N.I.H.A.N.',
-            'activeNav'   => 'chat',
-            'orders'      => $orders,
-            'activeOrder' => $activeOrder,
-            'messages'    => $messages,
-        ]);
-    }
-
-    public function sendMessage()
-    {
-        $user = $this->currentUser();
-        $orderId = (int) $this->request->getPost('order_id');
-        $message = trim((string) $this->request->getPost('message'));
-
-        $orderModel = new OrderModel();
-        $order = $orderModel->getOrderWithDetails($orderId);
-        if (! $order || (int) $order['farmer_id'] !== (int) $user['id'] || $message === '') {
-            return redirect()->back()->with('error', 'Unable to send message.');
+        $orderModel->addMessage($orderId, (int) $user['id'], "Order #{$order['order_code']} was rejected by the farmer. Reason: {$reason}. Reserved quantity is available again.");
+        $db->transCommit();
+        if (! $db->transStatus()) {
+            return redirect()->back()->with('error', 'The order could not be rejected. Please try again.');
         }
 
-        $orderModel->addMessage($orderId, (int) $user['id'], $message);
-        return redirect()->to(site_url('farmer/chat?order_id=' . $orderId));
+        return redirect()->to(site_url('farmer/orders'))->with('success', "Order #{$order['order_code']} rejected; its quantity is available for ordering again.");
     }
 
     public function account()
@@ -397,7 +410,6 @@ class FarmerController extends BaseController
 
         $fullName = trim((string) $this->request->getPost('full_name'));
         $farmName = trim((string) $this->request->getPost('farm_name'));
-        $rsbsa = trim((string) $this->request->getPost('rsbsa_number'));
         $email = trim((string) $this->request->getPost('email'));
         $mobile = trim((string) $this->request->getPost('mobile_number'));
         $purok = trim((string) $this->request->getPost('purok_street'));
@@ -452,7 +464,6 @@ class FarmerController extends BaseController
 
         $userModel->updateProfileDetails((int) $user['id'], $userFields, [
             'farm_name'        => $farmName,
-            'rsbsa_number'     => $rsbsa,
             'pickup_landmarks' => $purok . ', ' . $barangayName . ', ' . $municipalityName,
         ]);
 

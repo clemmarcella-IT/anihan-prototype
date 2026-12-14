@@ -2,20 +2,19 @@
 $user = $user ?? session('user');
 $roleCode = $user['role_code'] ?? 'farmer';
 $activeNav = $activeNav ?? 'dashboard';
+$assistedMode = ! empty($user['switched_from_ag_worker']);
 
 $mobileTabs = match ($roleCode) {
     'supplier' => [
         ['key' => 'dashboard', 'label' => 'Home',    'url' => site_url('supplier'),         'icon' => '<path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>'],
         ['key' => 'shop',      'label' => 'Market',  'url' => site_url('supplier/shop'),    'icon' => '<circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/>'],
         ['key' => 'orders',    'label' => 'Orders',  'url' => site_url('supplier/orders'),  'icon' => '<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>'],
-        ['key' => 'chat',      'label' => 'Chat',    'url' => site_url('supplier/chat'),    'icon' => '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>'],
         ['key' => 'account',   'label' => 'Profile', 'url' => site_url('supplier/account'), 'icon' => '<circle cx="12" cy="7" r="4"/><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>'],
     ],
     'farmer' => [
         ['key' => 'dashboard', 'label' => 'Home',     'url' => site_url('farmer'),         'icon' => '<path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>'],
         ['key' => 'sell',      'label' => 'Listings', 'url' => site_url('farmer/sell'),    'icon' => '<path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>'],
         ['key' => 'orders',    'label' => 'Pickups',  'url' => site_url('farmer/orders'),  'icon' => '<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>'],
-        ['key' => 'chat',      'label' => 'Chat',     'url' => site_url('farmer/chat'),    'icon' => '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>'],
         ['key' => 'account',   'label' => 'Profile',  'url' => site_url('farmer/account'), 'icon' => '<circle cx="12" cy="7" r="4"/><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>'],
     ],
     'ag_worker' => [

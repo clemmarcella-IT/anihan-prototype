@@ -2,7 +2,7 @@
   <div class="portal-hero hero-admin">
     <div class="hero-badge">Municipal Account Administration</div>
     <h1>Deleted Accounts</h1>
-    <p>Soft-deleted farmer, supplier, and Agri-Worker accounts are retained in the database. Restore an account to return it to the municipal registry.</p>
+    <p>Soft-deleted farmer, customer, and Agri-Worker accounts are retained in the database. Restore an account to return it to the municipal registry.</p>
     <div class="quick-actions">
       <a href="<?= site_url('admin/accounts') ?>" class="btn btn-secondary">&larr; Back to Accounts</a>
     </div>

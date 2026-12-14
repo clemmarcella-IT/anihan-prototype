@@ -2,20 +2,19 @@
 $user = $user ?? session('user');
 $roleCode = $user['role_code'] ?? 'farmer';
 $activeNav = $activeNav ?? 'dashboard';
+$assistedMode = ! empty($user['switched_from_ag_worker']);
 
 $navItems = match ($roleCode) {
     'supplier' => [
         ['key' => 'dashboard', 'label' => 'Dashboard',      'url' => site_url('supplier'),         'icon' => '<path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>'],
         ['key' => 'shop',      'label' => 'Market',         'url' => site_url('supplier/shop'),    'icon' => '<circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/>'],
         ['key' => 'orders',    'label' => 'My Orders',      'url' => site_url('supplier/orders'),  'icon' => '<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>'],
-        ['key' => 'chat',      'label' => 'Messages',       'url' => site_url('supplier/chat'),    'icon' => '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>'],
         ['key' => 'account',   'label' => 'Profile',        'url' => site_url('supplier/account'), 'icon' => '<circle cx="12" cy="7" r="4"/><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>'],
     ],
     'farmer' => [
         ['key' => 'dashboard', 'label' => 'Dashboard',      'url' => site_url('farmer'),           'icon' => '<path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>'],
         ['key' => 'sell',      'label' => 'My Listings',    'url' => site_url('farmer/sell'),      'icon' => '<path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>'],
         ['key' => 'orders',    'label' => 'Pickup Orders',  'url' => site_url('farmer/orders'),    'icon' => '<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>'],
-        ['key' => 'chat',      'label' => 'Messages',       'url' => site_url('farmer/chat'),      'icon' => '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>'],
         ['key' => 'account',   'label' => 'Farm Profile',   'url' => site_url('farmer/account'),   'icon' => '<circle cx="12" cy="7" r="4"/><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>'],
     ],
     'ag_worker' => [
@@ -33,9 +32,8 @@ $navItems = match ($roleCode) {
     ],
     default => [],
 };
-
 $portalSubtitle = match ($roleCode) {
-    'supplier'  => 'Supplier Portal',
+    'supplier'  => 'Customer Portal',
     'farmer'    => 'Farmer Portal',
     'ag_worker' => 'Barangay Agri-Worker',
     'lgu_admin' => 'LGU Municipal Office',
@@ -73,7 +71,11 @@ $profileUrl = match ($roleCode) {
 <body class="portal-body">
   <header class="topbar">
     <div class="topbar-inner">
+      <?php if ($assistedMode): ?>
+      <div class="brand">
+      <?php else: ?>
       <a href="<?= esc($homeUrl) ?>" class="brand">
+      <?php endif; ?>
         <div class="brand-mark" style="background:<?= esc($brandBg) ?>">
           <svg viewBox="0 0 48 48" fill="none">
             <path d="M24 40V18" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
@@ -85,7 +87,11 @@ $profileUrl = match ($roleCode) {
           <strong>A.N.I.H.A.N.</strong>
           <small><?= esc($portalSubtitle) ?></small>
         </div>
+      <?php if ($assistedMode): ?>
+      </div>
+      <?php else: ?>
       </a>
+      <?php endif; ?>
 
       <nav id="mainNav">
         <?php foreach ($navItems as $item): ?>
@@ -96,9 +102,9 @@ $profileUrl = match ($roleCode) {
       </nav>
 
       <div class="topbar-right">
-        <?php if (! empty($user['switched_from_ag_worker'])): ?>
+        <?php if ($assistedMode): ?>
           <a href="<?= site_url('auth/return-ag-worker') ?>" class="btn btn-sm" style="background:#f59e0b;color:#1e293b;font-weight:800">&larr; Back to Agri-Worker</a>
-        <?php endif; ?>
+        <?php else: ?>
         <a href="<?= esc($profileUrl) ?>" id="userChip" title="Account Profile">
           <span class="chip-av">
             <?php if (! empty($user['avatar_url'])): ?>
@@ -118,18 +124,19 @@ $profileUrl = match ($roleCode) {
             <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
           </svg>
         </button>
+        <?php endif; ?>
       </div>
     </div>
   </header>
 
-  <?php if (! empty($user['switched_from_ag_worker'])): ?>
+  <?php if ($assistedMode): ?>
     <div style="background:#14532d;color:#fff;padding:10px 20px;font-size:13px;font-weight:600;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;border-bottom:2px solid #facc15">
       <span><strong style="background:#facc15;color:#1e293b;padding:2px 8px;border-radius:4px;font-size:11px;margin-right:6px">AGRI-WORKER ASSISTED MODE</strong> Assisting <strong><?= esc($user['full_name']) ?></strong> (<?= esc($user['barangay_name'] ?? '') ?>)</span>
-      <a href="<?= site_url('auth/return-ag-worker') ?>" style="background:#facc15;color:#1e293b;border-radius:6px;padding:6px 12px;font-weight:800;font-size:12px">&larr; Return to Agri-Worker Portal</a>
     </div>
   <?php endif; ?>
 
   <!-- MOBILE SLIDE-OUT DRAWER -->
+  <?php if (! $assistedMode): ?>
   <div class="mobile-drawer-backdrop" id="mobileDrawerBackdrop" onclick="closeMobileDrawer()"></div>
   <aside class="mobile-drawer" id="mobileDrawer">
     <div class="mobile-drawer-head">
@@ -152,3 +159,4 @@ $profileUrl = match ($roleCode) {
       <a href="<?= site_url('auth/logout') ?>" class="nav-link" style="color:var(--red);font-weight:700">Log out</a>
     </div>
   </aside>
+  <?php endif; ?>

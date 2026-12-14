@@ -23,6 +23,34 @@ class BarangayPriceModel extends Model
             ->getResultArray();
     }
 
+    public function getPricingTypeCategories(): array
+    {
+        $categories = $this->getCategories();
+        $categoriesByType = [];
+
+        foreach (['livestock', 'crop', 'eggs'] as $productType) {
+            foreach ($categories as $category) {
+                if ($category['product_type'] === $productType
+                    && $category['name'] === ucfirst($productType)) {
+                    $categoriesByType[$productType] = $category;
+                    break;
+                }
+            }
+        }
+
+        return array_values($categoriesByType);
+    }
+
+    public function findCategory(int $categoryId): ?array
+    {
+        $category = $this->db->table('product_categories')
+            ->where('id', $categoryId)
+            ->get()
+            ->getRowArray();
+
+        return $category ?: null;
+    }
+
     public function getPricesWithDetails(?int $barangayId = null, ?string $productType = null, ?string $search = null): array
     {
         $builder = $this->db->table('barangay_product_prices bpp')

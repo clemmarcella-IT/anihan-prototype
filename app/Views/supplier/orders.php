@@ -1,29 +1,41 @@
 <div class="page-wrap">
   <div class="portal-hero hero-supplier">
-    <div class="hero-badge">Supplier Pickup Tracker</div>
+    <div class="hero-badge">Customer Pickup Tracker</div>
     <h1>My Pickup Orders</h1>
     <p>Listings are already harvested and ready for sale. Once the farmer accepts an order, it is ready for pickup; confirm collection here after pickup.</p>
     <div class="quick-actions">
-      <a href="<?= site_url('supplier/orders?status=all') ?>" class="btn <?= $statusFilter === 'all' ? 'btn-warn' : '' ?>">All (<?= count($allOrders) ?>)</a>
-      <a href="<?= site_url('supplier/orders?status=pending') ?>" class="btn">Pending Farmer</a>
-      <a href="<?= site_url('supplier/orders?status=accepted') ?>" class="btn">Accepted / Ready</a>
-      <a href="<?= site_url('supplier/orders?status=completed') ?>" class="btn">Completed</a>
-      <a href="<?= site_url('supplier/orders?status=rejected') ?>" class="btn">Rejected</a>
-      <button type="button" class="btn-pdf" onclick="exportSupplierOrdersPDF()">&#128196; Export PDF</button>
+      <button type="button" class="btn-pdf" onclick="exportCustomerOrdersPDF()">&#128196; Export PDF</button>
     </div>
   </div>
+
+  <nav class="filter-bar" aria-label="Filter customer orders" style="margin:0 0 16px;padding:12px 18px">
+    <div class="filter-tabs">
+      <?php foreach ([
+          'all'       => 'All',
+          'pending'   => 'Pending',
+          'accepted'  => 'Accepted',
+          'completed' => 'Completed',
+          'rejected'  => 'Rejected',
+          'cancelled' => 'Cancelled',
+      ] as $filterKey => $filterLabel): ?>
+        <a href="<?= site_url('supplier/orders?status=' . $filterKey) ?>" class="filter-tab <?= $statusFilter === $filterKey ? 'active' : '' ?>">
+          <?= esc($filterLabel) ?> (<?= (int) $orderCounts[$filterKey] ?>)
+        </a>
+      <?php endforeach; ?>
+    </div>
+  </nav>
 
   <?php if (empty($orders)): ?>
     <div class="panel" style="padding:48px 20px;text-align:center;color:var(--muted)">
       <h3>No orders found under this filter</h3>
-      <p style="margin-top:6px">Browse active harvests and schedule a Supplier Pickup order.</p>
+      <p style="margin-top:6px">Browse active harvests and schedule a customer pickup order.</p>
       <a href="<?= site_url('supplier/shop') ?>" class="btn btn-primary" style="margin-top:14px">Browse Market</a>
     </div>
   <?php else: ?>
     <div class="panel">
       <div class="panel-head">
-        <h2>Supplier Pickup Orders (<?= count($orders) ?>)</h2>
-        <span class="badge badge-pickup">Fulfillment: Supplier Pickup Only</span>
+        <h2>Customer Pickup Orders (<?= count($orders) ?>)</h2>
+        <span class="badge badge-pickup">Fulfillment: Customer Pickup Only</span>
       </div>
       <div class="panel-body" style="padding:0">
         <div class="table-wrap">
@@ -91,11 +103,15 @@
                         <?= view('partials/order_stepper', ['order' => $o]) ?>
                       </div>
                     <?php endif; ?>
+                    <?php if ($st === 'accepted'): ?>
+                      <small style="display:flex;align-items:center;gap:4px;margin-top:6px;color:var(--muted);font-size:11px">
+                        <span aria-hidden="true">&#128205;</span>
+                        <span>Need directions? <a href="tel:<?= esc($o['farmer_phone']) ?>" style="color:var(--green);font-weight:700"><?= esc($o['farmer_phone']) ?></a></span>
+                      </small>
+                    <?php endif; ?>
                   </td>
                   <td data-label="Actions">
                     <div style="display:flex;gap:6px;flex-wrap:wrap">
-                      <a href="<?= site_url('supplier/chat?order_id=' . $o['id']) ?>" class="btn btn-sm btn-secondary">Chat</a>
-
                       <?php if ($st === 'pending'): ?>
                         <form method="post" action="<?= site_url('supplier/orders/cancel/' . $o['id']) ?>" onsubmit="return confirm('Cancel this pending order and restore farmer stock?')">
                           <?= csrf_field() ?>
@@ -180,7 +196,7 @@
     openModal('ratingModal');
   }
 
-  function exportSupplierOrdersPDF() {
+  function exportCustomerOrdersPDF() {
     var rows = <?= json_encode(array_map(fn ($o) => [
         $o['order_code'],
         $o['product_name'],
@@ -188,7 +204,7 @@
         $o['quantity_ordered'] . ' ' . $o['unit_label'],
         'PHP ' . number_format((float) $o['total_amount'], 2),
         $o['preferred_pickup_date'],
-        'Supplier Pickup',
+        'Customer Pickup',
         ucfirst($o['order_status']),
     ], $orders)) ?>;
     if (!rows.length) { showToast('No orders to export.', 'error'); return; }
@@ -197,13 +213,13 @@
     doc.rect(0, 0, 297, 20, 'F');
     doc.setTextColor(255, 255, 255);
     doc.setFontSize(13);
-    doc.text('A.N.I.H.A.N. — Supplier Pickup Orders Report', 14, 13);
+    doc.text('A.N.I.H.A.N. — Customer Pickup Orders Report', 14, 13);
     doc.autoTable({
       startY: 25,
       head: [['Order #', 'Product', 'Farmer', 'Quantity', 'Total', 'Pickup Date', 'Mode', 'Status']],
       body: rows,
       headStyles: { fillColor: [22, 51, 82] }
     });
-    doc.save('ANIHAN_Supplier_Orders.pdf');
+    doc.save('ANIHAN_Customer_Orders.pdf');
   }
 </script>

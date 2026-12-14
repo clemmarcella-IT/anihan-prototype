@@ -32,7 +32,7 @@
           </div>
           <div class="form-group">
             <label for="workerPhone">Mobile Number</label>
-            <input type="tel" id="workerPhone" name="mobile_number" value="<?= esc($profile['mobile_number']) ?>" maxlength="30" required>
+            <input type="tel" id="workerPhone" name="mobile_number" value="<?= esc($profile['mobile_number']) ?>" maxlength="30" inputmode="tel" pattern="[0-9+() -]*" data-numeric-input="phone" required>
           </div>
           <div class="form-group">
             <label for="workerAddress">Purok / Office Address</label>

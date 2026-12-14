@@ -386,7 +386,7 @@ INSERT INTO `barangays` (`id`, `municipality_id`, `name`) VALUES
 
 INSERT INTO `roles` (`id`, `code`, `display_name`) VALUES
 (1, 'farmer', 'Farmer'),
-(2, 'supplier', 'Supplier'),
+(2, 'supplier', 'Customer'),
 (3, 'ag_worker', 'Agri-Worker'),
 (4, 'lgu_admin', 'LGU Admin');
 
@@ -435,7 +435,9 @@ INSERT INTO `product_categories` (`id`, `product_type`, `name`, `default_pricing
 (5, 'livestock', 'Swine',      'per_kg_liveweight'),
 (6, 'livestock', 'Goat',       'per_kg_liveweight'),
 (7, 'livestock', 'Poultry',    'per_kg_liveweight'),
-(8, 'eggs',      'Eggs',       'per_egg');
+(8, 'eggs',      'Eggs',       'per_egg'),
+(9, 'livestock', 'Livestock',  'per_kg_liveweight'),
+(10,'crop',      'Crop',       'per_kg');
 
 -- Agri-Worker Barangay-Based Product Pricing (Isulan Barangays 1..17)
 INSERT INTO `barangay_product_prices` (`id`, `barangay_id`, `category_id`, `product_name`, `english_name`, `pricing_method`, `unit_label`, `unit_price`, `default_weight_kg`, `set_by_worker_id`, `effective_date`, `is_active`) VALUES

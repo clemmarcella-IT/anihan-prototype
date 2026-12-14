@@ -12,7 +12,6 @@ class AuthController extends BaseController
     {
         $listingModel = new ListingModel();
         $userModel = new UserModel();
-        $locationModel = new LocationModel();
 
         $activeListings = $listingModel->getActiveMarketplaceListings();
         $allAccounts = $userModel->getAllAccounts();
@@ -25,7 +24,6 @@ class AuthController extends BaseController
             'activeCount'    => count($activeListings),
             'farmerCount'    => $farmerCount,
             'supplierCount'  => $supplierCount,
-            'barangays'      => $locationModel->getAllBarangaysWithHierarchy(),
         ]);
     }
 
@@ -60,6 +58,11 @@ class AuthController extends BaseController
             return redirect()->to(site_url('/'))->with('error', $statusMsg);
         }
 
+        if ($user['role_code'] === 'farmer') {
+            return redirect()->to(site_url('/'))
+                ->with('error', 'Farmer accounts can only be accessed by an Agri-Worker.');
+        }
+
         $this->session->remove('ag_worker_backup');
         $this->setCurrentUser($user);
 
@@ -70,22 +73,21 @@ class AuthController extends BaseController
     public function register()
     {
         $roleCode = trim((string) $this->request->getPost('role_code'));
-        if (! in_array($roleCode, ['farmer', 'supplier', 'ag_worker'], true)) {
-            $roleCode = 'farmer';
+        if ($roleCode !== 'supplier') {
+            return redirect()->to(site_url('/'))->with('error', 'Only Customer accounts can be registered here.');
         }
 
         $fullName = trim((string) $this->request->getPost('full_name'));
         $identifier = trim((string) $this->request->getPost('identifier'));
         $password = (string) $this->request->getPost('password');
         $purok = trim((string) $this->request->getPost('purok'));
-        $barangayName = trim((string) $this->request->getPost('barangay'));
-        $municipalityName = trim((string) $this->request->getPost('municipality'));
-        $provinceName = trim((string) $this->request->getPost('province'));
-        $notes = trim((string) $this->request->getPost('notes'));
-
-        if ($fullName === '' || $identifier === '' || strlen($password) < 4) {
-            return redirect()->to(site_url('/'))->with('error', 'Full name, email/mobile, and a password (min 4 chars) are required.');
+        $barangay = trim((string) $this->request->getPost('barangay'));
+        $municipality = trim((string) $this->request->getPost('municipality'));
+        $province = trim((string) $this->request->getPost('province'));
+        if ($fullName === '' || $identifier === '' || $purok === '' || $barangay === '' || $municipality === '' || $province === '' || strlen($password) < 4) {
+            return redirect()->to(site_url('/'))->with('error', 'Full name, email/mobile, all address fields, and a password (min 4 chars) are required.');
         }
+        $address = implode(', ', [$purok, $barangay, $municipality, $province]);
 
         $isEmail = str_contains($identifier, '@');
         $email = $isEmail
@@ -99,17 +101,7 @@ class AuthController extends BaseController
         }
 
         $locationModel = new LocationModel();
-        $barangayIdPost = (int) $this->request->getPost('barangay_id');
-        if ($barangayIdPost > 0 && $locationModel->getBarangayDetails($barangayIdPost)) {
-            $barangayId = $barangayIdPost;
-        } else {
-            $barangayId = $locationModel->findOrCreateBarangay(
-                $barangayName ?: 'Bambad',
-                'Isulan',
-                'Sultan Kudarat'
-            );
-        }
-
+        $barangayId = $locationModel->findOrCreateBarangay('Bambad', 'Isulan', 'Sultan Kudarat');
         $roleId = $userModel->getRoleIdByCode($roleCode);
         $userCode = $userModel->generateUserCode($roleCode);
 
@@ -129,14 +121,13 @@ class AuthController extends BaseController
             'pass_code'     => (string) random_int(100000, 999999),
             'avatar_url'    => $avatar,
             'barangay_id'   => $barangayId,
-            'purok_street'  => $purok ?: 'Purok 1',
+            'purok_street'  => $purok,
             'status'        => 'active',
             'is_low_tech'   => 0,
-            'notes'         => $notes ?: null,
         ], [
             'farm_name'     => $fullName . "'s Farmstead",
             'business_name' => $fullName . ' Supply',
-            'rsbsa_number'  => $notes ?: null,
+            'stall_address' => $address,
         ]);
 
         $newUser = $userModel->getFullUserById($userId);
@@ -160,7 +151,8 @@ class AuthController extends BaseController
         }
         $userModel = new UserModel();
         $worker = $userModel->getFullUserById((int) $backup['id']);
-        if (! $worker) {
+        if (! $worker || $worker['role_code'] !== 'ag_worker' || $worker['status'] !== 'active') {
+            $this->session->remove(['user', 'ag_worker_backup']);
             return redirect()->to(site_url('/'));
         }
         $this->session->remove('ag_worker_backup');

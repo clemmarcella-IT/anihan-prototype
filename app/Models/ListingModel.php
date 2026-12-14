@@ -18,20 +18,97 @@ class ListingModel extends Model
     ];
 
     /**
-     * Automatically closes any active listing whose selling_end_date has passed.
+     * Deactivates unavailable listings once they have no orders in progress.
      */
     public function closeExpiredListings(): int
     {
         $today = date('Y-m-d');
         $this->db->table('product_listings')
             ->where('status', 'active')
-            ->where('selling_end_date <', $today)
+            ->groupStart()
+                ->where('selling_end_date <', $today)
+                ->orWhere('available_qty <=', 0)
+            ->groupEnd()
+            ->where(
+                "NOT EXISTS (SELECT 1 FROM orders o WHERE o.listing_id = product_listings.id AND o.order_status IN ('pending', 'accepted'))",
+                null,
+                false
+            )
             ->update([
-                'status'    => 'closed',
+                'status'    => 'inactive',
                 'closed_at' => date('Y-m-d H:i:s'),
             ]);
 
         return (int) $this->db->affectedRows();
+    }
+
+    public function reserveOrderStock(int $listingId, int $quantity): bool
+    {
+        $this->builder()
+            ->where('id', $listingId)
+            ->where('status', 'active')
+            ->where('available_qty >=', $quantity)
+            ->set('available_qty', 'available_qty - ' . $quantity, false)
+            ->update();
+
+        return $this->db->affectedRows() === 1;
+    }
+
+    public function releaseOrderStock(int $listingId, int $quantity): bool
+    {
+        if ($quantity < 1) {
+            return false;
+        }
+
+        $updated = $this->db->query(
+            'UPDATE product_listings
+             SET available_qty = LEAST(total_qty, available_qty + ?)
+             WHERE id = ?',
+            [$quantity, $listingId]
+        );
+        if (! $updated) {
+            return false;
+        }
+
+        $listing = $this->find($listingId);
+        if (
+            $listing
+            && in_array($listing['status'], ['closed', 'inactive'], true)
+            && ($listing['tag_label'] ?? null) !== 'Archived'
+            && (int) $listing['available_qty'] > 0
+            && $listing['selling_end_date'] >= date('Y-m-d')
+        ) {
+            $this->update($listingId, [
+                'status'    => 'active',
+                'closed_at' => null,
+                'tag_label' => 'Customer Pickup',
+            ]);
+        }
+
+        return true;
+    }
+
+    public function finalizeAfterOrderCompletion(int $listingId): void
+    {
+        $listing = $this->find($listingId);
+        if (! $listing) {
+            return;
+        }
+
+        $inProgressOrders = $this->db->table('orders')
+            ->where('listing_id', $listingId)
+            ->whereIn('order_status', ['pending', 'accepted'])
+            ->countAllResults();
+        if (
+            $inProgressOrders === 0
+            && ($listing['selling_end_date'] < date('Y-m-d') || (int) $listing['available_qty'] <= 0)
+        ) {
+            $this->update($listingId, [
+                'status'    => 'inactive',
+                'closed_at' => date('Y-m-d H:i:s'),
+                'tag_label' => $listing['selling_end_date'] < date('Y-m-d') ? 'Ended' : 'Out of Stock',
+            ]);
+        }
     }
 
     public function getActiveMarketplaceListings(array $filters = []): array
@@ -41,7 +118,14 @@ class ListingModel extends Model
 
         $builder = $this->baseListingQuery()
             ->where('pl.status', 'active')
-            ->where('pl.available_qty >', 0)
+            ->groupStart()
+                ->where('pl.available_qty >', 0)
+                ->orWhere(
+                    "EXISTS (SELECT 1 FROM orders pending_order WHERE pending_order.listing_id = pl.id AND pending_order.order_status = 'pending')",
+                    null,
+                    false
+                )
+            ->groupEnd()
             ->where('pl.selling_end_date >=', $today)
             ->where('u.status', 'active');
 
@@ -108,7 +192,14 @@ class ListingModel extends Model
         $this->closeExpiredListings();
         return (int) $this->db->table('product_listings')
             ->where('status', 'active')
-            ->where('available_qty >', 0)
+            ->groupStart()
+                ->where('available_qty >', 0)
+                ->orWhere(
+                    "EXISTS (SELECT 1 FROM orders pending_order WHERE pending_order.listing_id = product_listings.id AND pending_order.order_status = 'pending')",
+                    null,
+                    false
+                )
+            ->groupEnd()
             ->where('selling_end_date >=', date('Y-m-d'))
             ->countAllResults();
     }
@@ -313,12 +404,23 @@ class ListingModel extends Model
     private function baseListingQuery()
     {
         return $this->db->table('product_listings pl')
-            ->select('pl.*, pc.product_type, pc.name AS category_name,
+            ->select("pl.*,
+                      (SELECT COALESCE(SUM(pending_order.quantity_ordered), 0)
+                       FROM orders pending_order
+                       WHERE pending_order.listing_id = pl.id AND pending_order.order_status = 'pending') AS pending_order_qty,
+                      (SELECT COUNT(*)
+                       FROM orders in_progress_order
+                       WHERE in_progress_order.listing_id = pl.id
+                         AND in_progress_order.order_status IN ('pending', 'accepted')) AS in_progress_order_count,
+                      pc.product_type, pc.name AS category_name,
                       u.full_name AS farmer_name, u.mobile_number AS farmer_phone, u.user_code AS farmer_code,
+                      CASE WHEN registered_role.code = 'ag_worker' THEN registered_user.full_name ELSE NULL END AS ag_worker_name,
                       fp.farm_name, fp.rating_avg AS farmer_rating_avg, fp.rating_count AS farmer_rating_count,
-                      b.name AS barangay_name, m.name AS municipality_name, p.name AS province_name')
+                      b.name AS barangay_name, m.name AS municipality_name, p.name AS province_name", false)
             ->join('product_categories pc', 'pc.id = pl.category_id')
             ->join('users u', 'u.id = pl.farmer_id')
+            ->join('users registered_user', 'registered_user.id = u.registered_by_user_id', 'left')
+            ->join('roles registered_role', 'registered_role.id = registered_user.role_id', 'left')
             ->join('farmer_profiles fp', 'fp.user_id = u.id', 'left')
             ->join('barangays b', 'b.id = pl.barangay_id')
             ->join('municipalities m', 'm.id = b.municipality_id')

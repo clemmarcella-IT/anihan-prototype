@@ -1,8 +1,8 @@
 <div class="page-wrap">
   <div class="portal-hero hero-supplier">
-    <div class="hero-badge">Verified Supplier Account &bull; Pickup Only</div>
+    <div class="hero-badge">Verified Customer Account &bull; Pickup Only</div>
     <h1>Good day, <?= esc(explode(' ', $user['full_name'])[0]) ?>!</h1>
-    <p><?= esc($user['business_name'] ?: $user['full_name']) ?> &bull; <?= esc($user['location_short']) ?> &mdash; Direct farmgate pricing set per barangay with Supplier Pickup coordination.</p>
+    <p><?= esc($user['business_name'] ?: $user['full_name']) ?> &bull; <?= esc($user['location_short']) ?> &mdash; Direct farmgate pricing set per barangay with customer pickup coordination.</p>
     <div class="quick-actions">
       <a href="<?= site_url('supplier/shop') ?>" class="btn" style="background:#f0c060;color:#332200;font-weight:800">Browse Active Harvests</a>
       <a href="<?= site_url('supplier/orders') ?>" class="btn">Track Pickup Orders</a>
@@ -53,7 +53,7 @@
             <div class="table-wrap">
               <table class="data-table mobile-cards-table">
                 <thead>
-                  <tr><th>Product</th><th>Farmer</th><th>Quantity</th><th>Pickup Date</th><th>Status</th><th>Total</th><th>Action</th></tr>
+                  <tr><th>Product</th><th>Farmer</th><th>Quantity</th><th>Pickup Date</th><th>Status</th><th>Total</th></tr>
                 </thead>
                 <tbody>
                   <?php foreach ($activeOrders as $o): ?>
@@ -73,7 +73,6 @@
                         </span>
                       </td>
                       <td data-label="Total"><strong style="color:var(--green)"><?= format_php((float) $o['total_amount']) ?></strong></td>
-                      <td data-label="Action"><a href="<?= site_url('supplier/chat?order_id=' . $o['id']) ?>" class="btn btn-sm btn-secondary">Chat Farmer</a></td>
                     </tr>
                   <?php endforeach; ?>
                 </tbody>
@@ -110,7 +109,7 @@
                       <td data-label="Barangay"><?= esc($item['barangay_name']) ?>, <?= esc($item['municipality_name']) ?></td>
                       <td data-label="Price"><strong style="color:var(--green)"><?= format_php((float) $item['display_unit_price']) ?> / <?= esc($item['unit_label']) ?></strong></td>
                       <td data-label="Order Limits">
-                        <span class="badge badge-pickup">Supplier Pickup</span>
+                        <span class="badge badge-pickup">Customer Pickup</span>
                         <small style="display:block;margin-top:5px">Min <?= (int) $item['min_order_qty'] ?> &ndash; Max <?= (int) $item['max_order_qty'] ?></small>
                       </td>
                       <td data-label="Action"><a href="<?= site_url('supplier/shop') ?>" class="btn btn-primary btn-sm">Schedule Pickup</a></td>
@@ -154,9 +153,9 @@
       </div>
 
       <div class="panel">
-        <div class="panel-head"><h2>Supplier Pickup Policy</h2></div>
+        <div class="panel-head"><h2>Customer Pickup Policy</h2></div>
         <div class="panel-body" style="font-size:13px;color:var(--ink2);line-height:1.6">
-          <p style="margin-bottom:10px"><strong>1. Supplier Pickup Only:</strong> Suppliers collect orders directly from the farmer's farm gate. Delivery services are not included.</p>
+          <p style="margin-bottom:10px"><strong>1. Customer Pickup Only:</strong> Customers collect orders directly from the farmer's farm gate. Delivery services are not included.</p>
           <p style="margin-bottom:10px"><strong>2. Preferred Pickup Date:</strong> Select your preferred collection date when placing an order.</p>
           <p><strong>3. Farmer Confirmation:</strong> Farmers can accept or reject pickup orders; rejected orders restore stock automatically.</p>
         </div>

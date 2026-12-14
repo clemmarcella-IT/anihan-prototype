@@ -71,7 +71,7 @@ class UserModel extends Model
     public function restoreAccount(int $userId): bool
     {
         $target = $this->db->table('users u')
-            ->select('r.code AS role_code')
+            ->select('r.code AS role_code, u.barangay_id')
             ->join('roles r', 'r.id = u.role_id')
             ->where('u.id', $userId)
             ->where('u.deleted_at IS NOT NULL', null, false)
@@ -79,6 +79,10 @@ class UserModel extends Model
             ->getRowArray();
 
         if (! $target || $target['role_code'] === 'lgu_admin') {
+            return false;
+        }
+        if ($target['role_code'] === 'ag_worker'
+            && $this->hasAgWorkerInBarangay((int) $target['barangay_id'], $userId)) {
             return false;
         }
 
@@ -95,6 +99,21 @@ class UserModel extends Model
         return $this->where('email', $email)
             ->where('id !=', $exceptUserId)
             ->countAllResults() === 0;
+    }
+
+    public function hasAgWorkerInBarangay(int $barangayId, ?int $exceptUserId = null): bool
+    {
+        $builder = $this->db->table('users u')
+            ->join('roles r', 'r.id = u.role_id')
+            ->where('r.code', 'ag_worker')
+            ->where('u.barangay_id', $barangayId)
+            ->where('u.deleted_at', null);
+
+        if ($exceptUserId !== null) {
+            $builder->where('u.id !=', $exceptUserId);
+        }
+
+        return $builder->countAllResults() > 0;
     }
 
     public function getRegisteringAgWorker(int $farmerId): ?array
@@ -316,8 +335,19 @@ class UserModel extends Model
 
     private function hydrateUserRow(array $row): array
     {
+        if (($row['role_code'] ?? '') === 'supplier') {
+            $row['role_name'] = 'Customer';
+            $row['full_address'] = trim((string) ($row['stall_address'] ?? ''))
+                ?: trim((string) ($row['purok_street'] ?? ''));
+            $row['location_short'] = $row['full_address'];
+            $row['initials'] = user_initials($row['full_name'] ?? 'AN');
+
+            return $row;
+        }
+
+        $isAgWorker = ($row['role_code'] ?? '') === 'ag_worker';
         $parts = array_filter([
-            $row['purok_street'] ?? '',
+            $isAgWorker ? '' : ($row['purok_street'] ?? ''),
             $row['barangay_name'] ?? '',
             $row['municipality_name'] ?? '',
             $row['province_name'] ?? '',
