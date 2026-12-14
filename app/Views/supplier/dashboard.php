@@ -82,45 +82,6 @@
         </div>
       </div>
 
-      <div class="panel">
-        <div class="panel-head">
-          <h2>Active Harvests Ready for Pickup</h2>
-          <a href="<?= site_url('supplier/shop') ?>" class="btn btn-sm btn-primary">Browse All</a>
-        </div>
-        <div class="panel-body" style="padding:0">
-          <?php if (empty($recommended)): ?>
-            <div style="padding:28px;text-align:center;color:var(--muted)">No active harvests are available right now.</div>
-          <?php else: ?>
-            <div class="table-wrap">
-              <table class="data-table mobile-cards-table">
-                <thead>
-                  <tr><th>Product</th><th>Category</th><th>Barangay</th><th>Price</th><th>Order Limits</th><th>Action</th></tr>
-                </thead>
-                <tbody>
-                  <?php foreach ($recommended as $item): ?>
-                    <tr>
-                      <td data-label="Product">
-                        <div style="display:flex;align-items:center;gap:10px">
-                          <img src="<?= esc($item['photo_url']) ?>" alt="<?= esc($item['product_name']) ?>" class="order-thumb" data-photo-gallery="<?= esc(json_encode($item['photo_urls'] ?? [$item['photo_url']], JSON_HEX_APOS | JSON_HEX_QUOT), 'attr') ?>">
-                          <strong><?= esc($item['product_name']) ?></strong>
-                        </div>
-                      </td>
-                      <td data-label="Category"><span class="cat-tag cat-<?= esc($item['product_type']) ?>"><?= esc(ucfirst($item['product_type'])) ?></span></td>
-                      <td data-label="Barangay"><?= esc($item['barangay_name']) ?>, <?= esc($item['municipality_name']) ?></td>
-                      <td data-label="Price"><strong style="color:var(--green)"><?= format_php((float) $item['display_unit_price']) ?> / <?= esc($item['unit_label']) ?></strong></td>
-                      <td data-label="Order Limits">
-                        <span class="badge badge-pickup">Customer Pickup</span>
-                        <small style="display:block;margin-top:5px">Min <?= (int) $item['min_order_qty'] ?> &ndash; Max <?= (int) $item['max_order_qty'] ?></small>
-                      </td>
-                      <td data-label="Action"><a href="<?= site_url('supplier/shop') ?>" class="btn btn-primary btn-sm">Schedule Pickup</a></td>
-                    </tr>
-                  <?php endforeach; ?>
-                </tbody>
-              </table>
-            </div>
-          <?php endif; ?>
-        </div>
-      </div>
     </div>
 
     <div>

@@ -29,7 +29,6 @@ class SupplierController extends BaseController
             'completedCount'  => count($completedOrders),
             'totalSpent'      => $totalSpent,
             'availableCount'  => count($listings),
-            'recommended'     => $listings,
         ]);
     }
 
