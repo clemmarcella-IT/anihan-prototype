@@ -10,6 +10,35 @@
     </div>
   </div>
 
+  <div class="panel" style="margin-bottom:20px">
+    <div class="panel-head">
+      <div>
+        <h2>LGU Admin Contact</h2>
+        <small style="color:var(--muted)">Call the administrator for account or barangay support.</small>
+      </div>
+    </div>
+    <div class="panel-body">
+      <?php if (empty($adminContacts)): ?>
+        <p style="margin:0;color:var(--muted)">No active administrator contact is available.</p>
+      <?php else: ?>
+        <div style="display:flex;flex-wrap:wrap;gap:14px 28px">
+          <?php foreach ($adminContacts as $admin): ?>
+            <div>
+              <strong><?= esc($admin['full_name']) ?></strong>
+              <?php if (trim((string) $admin['mobile_number']) !== ''): ?>
+                <a href="tel:<?= esc(preg_replace('/[^0-9+]/', '', (string) $admin['mobile_number'])) ?>" style="display:block;color:var(--green);font-weight:700">
+                  <?= esc($admin['mobile_number']) ?>
+                </a>
+              <?php else: ?>
+                <span style="display:block;color:var(--muted)">Phone number not provided</span>
+              <?php endif; ?>
+            </div>
+          <?php endforeach; ?>
+        </div>
+      <?php endif; ?>
+    </div>
+  </div>
+
   <div class="stat-grid">
     <div class="stat-card">
       <div class="stat-label">Farmers in My Barangay</div>

@@ -19,6 +19,10 @@ class AgWorkerController extends BaseController
         $userModel = new UserModel();
         $listingModel = new ListingModel();
         $orderModel = new OrderModel();
+        $adminContacts = $userModel->getAllAccounts([
+            'role_code' => 'lgu_admin',
+            'status'    => 'active',
+        ]);
 
         $q = trim((string) ($this->request->getGet('q') ?? ''));
         $orderFilter = (string) ($this->request->getGet('order_filter') ?? 'all');
@@ -67,6 +71,7 @@ class AgWorkerController extends BaseController
             'q'              => $q,
             'orderFilter'    => $orderFilter,
             'totalPendingOrders' => array_sum($pendingOrderCounts),
+            'adminContacts'  => $adminContacts,
         ]);
     }
 

@@ -21,35 +21,6 @@ $counts = $supplyAnalytics['counts'] ?? ['all' => 0, 'oversupply' => 0, 'low_sup
 
   <?= view('partials/weather_widget', ['roleCode' => 'lgu_admin', 'locationText' => $user['full_address'] ?? 'Isulan, Sultan Kudarat']) ?>
 
-  <div class="panel" style="margin-bottom:24px">
-    <div class="panel-head">
-      <h2>Agri-Workers by Barangay</h2>
-      <a href="<?= site_url('admin/accounts/ag-workers') ?>" class="btn btn-sm btn-secondary">Manage Agri-Workers</a>
-    </div>
-    <div class="panel-body" style="padding:0">
-      <div class="table-wrap">
-        <table class="data-table mobile-cards-table">
-          <thead>
-            <tr><th>Barangay</th><th>Active Agri-Workers</th><th>Coverage</th></tr>
-          </thead>
-          <tbody>
-            <?php foreach ($agWorkerCoverage as $barangay): ?>
-              <tr>
-                <td data-label="Barangay"><strong><?= esc($barangay['barangay_name']) ?></strong></td>
-                <td data-label="Active Agri-Workers"><?= (int) $barangay['worker_count'] ?></td>
-                <td data-label="Coverage">
-                  <span class="status-pill <?= $barangay['worker_count'] > 0 ? 'status-active' : 'status-pending' ?>">
-                    <?= $barangay['worker_count'] > 0 ? 'Assigned' : 'Needs assignment' ?>
-                  </span>
-                </td>
-              </tr>
-            <?php endforeach; ?>
-          </tbody>
-        </table>
-      </div>
-    </div>
-  </div>
-
   <?= view('partials/admin_supply_surveillance', [
       'supplyAnalytics' => $supplyAnalytics,
       'supplyFilter'    => $supplyFilter ?? 'all',
