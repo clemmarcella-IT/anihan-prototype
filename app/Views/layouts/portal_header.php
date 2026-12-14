@@ -65,6 +65,7 @@ $profileUrl = match ($roleCode) {
   <title><?= esc($pageTitle ?? 'A.N.I.H.A.N.') ?></title>
   <link rel="stylesheet" href="<?= base_url('css/styles.css?v=' . filemtime(FCPATH . 'css/styles.css')) ?>">
   <script src="<?= base_url('js/app.js?v=' . filemtime(FCPATH . 'js/app.js')) ?>" defer></script>
+  <script id="root-url-shell" src="<?= base_url('js/root-url-shell.js?v=' . filemtime(FCPATH . 'js/root-url-shell.js')) ?>" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
